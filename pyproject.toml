@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dike-commons"
+version = "0.1.0"
+description = "Compare community aid policies on the same simulated requests and donations."
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.12"
+dependencies = ["pydantic==2.9.2", "numpy==2.1.2", "scipy==1.14.1"]
+
+[project.scripts]
+dike-commons = "dike.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["dike", "dike.*"]
+
+[tool.setuptools.package-data]
+dike = ["viewer.html"]
+
+[tool.ruff]
+line-length = 110

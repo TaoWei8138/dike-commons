@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="{{ 'en' if en else 'zh-CN' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}{{ t('共同救助','Mutual aid') }}{% endblock %} · Dike Commons</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/portal.css">
+  {% block extra %}{% endblock %}
+  <script defer src="/assets/app.js"></script>
+</head>
+<body{% if version is defined %} data-version="{{version}}" data-member="{{me}}"{% endif %}>
+{% macro fields(action,id='',revision=0) -%}
+<input type="hidden" name="action" value="{{action}}">
+<input type="hidden" name="csrf" value="{{csrf}}">
+<input type="hidden" name="nonce" value="{{nonce()}}">
+{% if s is defined %}<input type="hidden" name="period" value="{{s.period}}">{% endif %}
+{% if id %}<input type="hidden" name="id" value="{{id}}">{% endif %}
+{% if revision %}<input type="hidden" name="revision" value="{{revision}}">{% endif %}
+{%- endmacro %}
+{% macro lang() -%}
+<form method="post" action="/action">{{fields('lang')}}{% if back is defined %}<input type="hidden" name="back" value="{{back}}">{% endif %}<button class="ghost compact" name="lang" value="{{'zh' if en else 'en'}}" lang="{{'zh' if en else 'en'}}">{{'中文' if en else 'English'}}</button></form>
+{%- endmacro %}
+{% macro brand() -%}<a href="/" class="brand"><img src="/assets/mark.svg" width="40" height="40" alt="">Dike Commons</a>{%- endmacro %}
+{% block body %}{% endblock %}
+</body></html>

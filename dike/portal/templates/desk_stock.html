@@ -1,0 +1,44 @@
+{% set labels=[('posted',t('累计到账','Posted')),('free',t('公共余额','Free')),('restricted',t('定向保留','Restricted')),('reserved',t('未来备款','Backed')),('ready',t('待签收','Pending')),('received',t('已签收','Received'))] %}
+<section class="card account-balance">
+  <div class="row"><h2>{{t('资金和实物对账','Reconciliation')}}</h2><span class="badge received">{{t('逐笔平衡','Balanced')}}</span></div>
+  <div class="balance">
+    {% for k,label in labels %}
+      {% if not loop.first %}<span>{{'=' if loop.index==2 else '+'}}</span>{% endif %}
+      <div><small>{{label}}</small><b>{{totals[k]}}</b></div>
+    {% endfor %}
+  </div>
+  <small>{{t('只统计已到账的捐赠。承诺、释放和再次匹配不会增加到账总额。每个模拟资金单位兑换一份物资。','Posted gifts only. Pledges, releases and reassignments do not create new funds. One credit covers one parcel.')}}</small>
+</section>
+{% if batch %}
+<div class="audit-layout">
+  <aside class="roster" id="list">
+    <div class="roster-head"><div class="row"><h2>{{t('到账批次','Deposits')}}</h2><small>{{s.deposits|length}}</small></div>
+      <input type="search" data-search=".batch-pick" aria-label="{{t('筛选到账记录','Search deposits')}}" placeholder="{{t('捐赠或批次编号','Gift or batch ID')}}">
+    </div>
+    <div class="roster-scroll">
+      {% for d in s.deposits.values()|reverse %}{% set g=s.gifts[d.gift] %}
+      <a class="pick batch-pick" href="{{url('stock',d.id)}}#detail" {% if d.id==batch.id %}aria-current="true"{% endif %}
+          data-audit="{{d.id}} {{g.id}} {{l(items[g.item])}} {{month(d.period)}} {{g.target}}">
+        <div class="row"><b>{{d.id}}</b><small>{{month(d.period)}}</small></div>
+        <strong>{{l(items[g.item])}} × {{d.amount}}</strong>
+        <small>{{d.gift}} · {{g.target or t('公共池','Shared pool')}}</small>
+      </a>
+      {% endfor %}<p id="no-results" class="empty" hidden>{{t('没有对应批次。','No matching deposits.')}}</p>
+    </div>
+  </aside>
+  {% set d=batch %}{% set g=s.gifts[d.gift] %}
+  <section class="card audit-detail stack" id="detail">
+    <div class="row"><div class="actions"><span class="case-code">{{d.id}}</span><h2>{{l(items[g.item])}} × {{d.amount}}</h2></div><a href="#list" class="back-list">{{t('返回列表','Back to list')}} ↑</a></div>
+    <div class="small">{{month(d.period)}} · {{t('捐赠','Gift')}} {{g.id}} · {{t('计划','Plan')}} {{month(g.start)}} — {{month(g.until)}}
+      {% if not g.running %} · {{t('已暂停','Paused')}}{% endif %}
+      {% if g.target %} · {{t('原定向','Directed to')}} {{focus_link(g.target)}}{% endif %}
+      {% if d.unrestricted %} · {{t('已授权转入公共池','Released to the shared pool')}}{% endif %}
+    </div>
+    <div class="mini-metrics">
+      {% for k,label in labels[1:] %}<div><small>{{label}}</small><b>{{by_deposit[d.id][k]}}</b></div>{% endfor %}
+    </div>
+    <h3>{{t('这笔捐赠发生了什么','What happened to this gift')}}</h3>
+    {{trail(batches[d.id],'batch')}}
+  </section>
+</div>
+{% else %}<p class="empty card">{{t('还没有到账的物资或资金。','No gifts posted yet.')}}</p>{% endif %}

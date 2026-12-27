@@ -1,0 +1,52 @@
+<section id="village" aria-label="{{t('互助小镇','Aid village')}}">
+  <div class="village-map">
+    {% include 'park.html' %}
+    <div class="places">
+      <button data-place="contribute">{{t('捐赠站','Donate')}} ＋</button>
+      <a href="/manage/practice?view=stock">{{t('公共仓','Store')}} · <span id="public-count">{{stock.values()|sum}}</span> ↗</a>
+      <a href="/manage/practice">{{t('评审亭','Review')}} ↗</a>
+      <button data-place="ask">{{t('申请帮助','Apply')}} ＋</button>
+    </div>
+  </div>
+  <div class="story">
+    <div class="story-heading">
+      <label for="track">{{t('互助小镇','Aid village')}}</label>
+      <p>{{t('选择一户，跟着小人看申请和分配。','Choose a household to follow its request.')}}</p>
+      <select id="track" aria-label="{{t('跟随一个家庭','Follow a household')}}"></select>
+    </div>
+    <div class="story-main">
+      <a id="story-link"></a>
+      <p id="story-explain"></p>
+    </div>
+    <div class="actions timeline">
+      <button id="earlier" aria-label="{{t('上一笔','Previous event')}}">←</button>
+      <button id="again" aria-label="{{t('重播动作','Replay movement')}}">↻</button>
+      <button id="later" aria-label="{{t('下一笔','Next event')}}">→</button>
+      <button id="follow">{{t('回到实时','Go live')}}</button>
+    </div>
+    <div class="town-links">
+      <a href="/manage/practice?view=rounds">{{t('查看分配顺序','Allocation order')}} ↗</a>
+      <a href="/community">{{t('参与社区议事','Community votes')}} ↗</a>
+    </div>
+  </div>
+  <div id="scene-feed" hidden data-stock="{{stock.values()|sum}}" data-running="{{run.running|int}}" data-gift="{{last_gift.id if last_gift and flash.message is defined and last_gift.gift in flash.message[0] else ''}}">
+    {% for e in s.journal[-240:]|reverse if e.kind in ('submitted','decision','receive','allocate','deposit','due','reserve','release','withdrawn','finding','blocked','paused') %}
+      {% if loop.index <= 80 %}
+      {% set family=l(case_names[e.case]) if e.case in case_names else t('我的申请','My request') if e.case and s.requests[e.case] in owned else t('代办申请','Assisted request') if e.case else '' %}
+      <div data-seq="{{e.seq}}" data-kind="{{e.kind}}" data-case="{{e.case}}" data-family="{{family}}" data-href="{{trace(e)}}"
+        data-label="{{describe(e)|trim}}" data-result="{{e.data.get('kind','')}}" data-period="{{month(e.period)}}" data-item="{{s.requests[e.case].item if e.case else ''}}" data-deposit="{{e.deposit}}">
+        {% if e.kind=='deposit' %}{{t('捐赠人把物资或资金送进仓库，按物资种类和社区规则匹配。','The donor stocks the warehouse. Matching depends on item and community rules.')}}
+        {% elif e.kind=='submitted' %}{{t('申请人递交材料，核准后才能参与分配。','An applicant submits a request. Only approved requests compete for stock.')}}
+        {% elif e.kind=='decision' %}{{t('流程演练，按填报量核准。','Practice approval as requested.') if e.data.source=='practice' else e.data.reason}}
+        {% elif e.kind=='reserve' %}{{t('已为','Reserved for')}} {{month(e.data.due)}}{{t(' 锁定备款，本月不发放。','. No delivery this month.')}}
+        {% elif e.kind in ('allocate','due') %}{{t('物资已分给这户，等待签收。','Assigned to this household. Awaiting receipt.')}} {{t('查看顺位可了解分配依据。','Inspect the queue to see why.') if e.kind=='allocate' else ''}}
+        {% elif e.kind=='receive' %}{{t('家庭确认收到物资，回执已送到捐赠人。','Receipt confirmed. The donor has been notified.')}}
+        {% elif e.kind=='finding' %}{{e.data.text}}
+        {% elif e.kind=='release' %}{{t('未签收的份额已退回原批次。','Unreceived units returned to their original batch.')}}
+        {% elif e.kind=='blocked' %}{{t('评审暂未完成，尚未核准。','Review on hold. No approval yet.')}}
+        {% else %}{{t('停止后续分配，已签收的物资保留。','Future support stopped. Received parcels stay with the household.')}}{% endif %}
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>

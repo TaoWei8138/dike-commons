@@ -1,0 +1,205 @@
+{# Original scenery. The moving figures have separate joints and grounded shadows. #}
+{% macro person(id, coat, skin, hair, look, scale=1, hat=false) %}
+<g id="{{id}}" class="villager">
+  <g transform="scale({{scale}})">
+    <ellipse rx="31" ry="6" fill="#795935" opacity=".19"/>
+    <g transform="scale({{look}} 1)">
+      {% for i in (-1,1) %}
+      <g transform="translate({{i*8}} -26)"><g class="footstep foot-{{loop.index}}">
+        <path d="M0 0V19" stroke="#344554" stroke-width="11" stroke-linecap="round"/>
+        <path d="M-6 22v-6h10q11 1 9 9H-3q-3 0-3-3" fill="#473836"/>
+        <path d="M-5 24H12" stroke="#fff5db" stroke-width="3"/>
+      </g></g>
+      {% endfor %}
+      <g class="upper">
+        <path d="M-19-23Q-20-56 0-55Q19-55 20-23Q3-16-19-23" fill="{{coat}}"/>
+        <path d="M-19-24L-17-42Q-12-25 19-28V-23Q-2-16-19-24" fill="#673342" opacity=".15"/>
+        <path d="M-8-51Q2-39 10-51" fill="none" stroke="#fff5d9" stroke-width="5"/>
+        <path class="arm" d="M-13-44L-21-30" stroke="{{coat}}" stroke-width="12" stroke-linecap="round"/>
+        <circle cx="-21" cy="-27" r="5" fill="{{skin}}"/>
+        <g class="head">
+          {% if not hat %}<circle cx="-20" cy="-82" r="14" fill="{{hair}}"/>{% endif %}
+          <rect x="-27" y="-99" width="55" height="50" rx="23" fill="{{hair}}"/>
+          <rect x="-21" y="-90" width="50" height="42" rx="20" fill="{{skin}}"/>
+          <circle cx="-19" cy="-64" r="6" fill="{{skin}}"/>
+          <path d="M-24-70Q-29-103 5-100Q30-100 30-76Q17-78 8-88Q3-78-12-77L-16-67Z" fill="{{hair}}"/>
+          <path d="M-3-69v4M18-69v4" stroke="#382e2d" stroke-width="4.3" stroke-linecap="round"/>
+          <path d="M5-58q4 4 8-1" fill="none" stroke="#7f4435" stroke-linecap="round" stroke-width="2.2"/>
+          <path d="M-11-61h5M20-61h3" stroke="#ee8165" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+          {% if hat %}<path d="M-28-80q-4-24 24-26 25-1 30 21" fill="{{coat}}"/>
+          <path d="M-7-104q14 1 17 19" stroke="#fff" opacity=".38" stroke-width="3" fill="none"/>
+          <path d="M-28-80Q0-87 36-84" fill="none" stroke="{{coat}}" stroke-linecap="round" stroke-width="8"/>{% endif %}
+        </g>
+        <g class="hands">
+          <path d="M13-42L21-31" stroke="{{coat}}" stroke-width="12" stroke-linecap="round"/>
+          <circle cx="22" cy="-29" r="5.5" fill="{{skin}}"/>
+          <g class="carried"><use href="#parcel" x="32" y="-23"/><circle cx="19" cy="-34" r="5" fill="{{skin}}"/></g>
+          <g class="filing" transform="translate(27 -40) rotate(9)"><rect x="-10" y="-16" width="24" height="31" rx="3" fill="#fffdf6" stroke="#c4ad85" stroke-width="2"/><path d="M-4-9h11M-4-3H8M-4 3h6" stroke="#628484" stroke-width="2.6"/><circle cx="-9" cy="8" r="5" fill="{{skin}}"/></g>
+        </g>
+      </g>
+    </g>
+  </g>
+</g>
+{% endmacro %}
+<svg class="park" viewBox="0 0 960 640" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#c0db89"/><stop offset="1" stop-color="#83c780"/></linearGradient>
+  <g id="tree">
+    <ellipse rx="37" ry="9" fill="#488466" opacity=".32"/>
+    <path d="M-3 1L-8-57H6L5 1" fill="#926242"/>
+    <path d="M0-30L19-49M0-20L-19-42" stroke="#926242" stroke-width="5"/>
+    <path d="M-32-40Q-52-57-34-80Q-35-105-19-111C-5-148 29-130 30-94Q51-81 40-52Q36-23 7-32Q-19-25-32-40" fill="#439672"/>
+    <path d="M-39-53Q-47-69-33-83Q-35-103-19-111C-6-146 24-130 27-102Q37-84 16-69Q9-42-14-53Q-28-40-39-53" fill="#79b95f"/>
+    <path d="M-26-84Q-26-99-14-105Q-11-126 7-121" fill="none" stroke="#addc72" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g id="bush"><path d="M-45 0q-8-30 20-28Q-7-65 16-27Q42-31 43 0" fill="#388964"/><path d="M-45-5q-4-28 20-23Q-7-65 16-27Q-3-27-11-11Q-29-20-45-5" fill="#62b460"/><path d="M-27-22l-2-6M6-20l7-4" stroke="#acd368" stroke-width="5" stroke-linecap="round"/></g>
+  <g id="parcel"><path d="M-18-28l26-3 11 5v24L-8 1l-10-5Z" fill="#bb703b"/><path d="M-18-28l26-3 11 5-27 3Z" fill="#ffe2a0"/><path d="M-8-23l27-3v24L-8 1Z" fill="#eaae5a"/><path d="M-6-29L4-25v9" stroke="#fff1cb" stroke-width="6" fill="none"/><path d="M8-9l7-1" stroke="#fff7d5" stroke-width="5"/></g>
+  <g id="window"><rect x="-20" y="-38" width="40" height="40" rx="4" fill="#507472" stroke="#fffaf0" stroke-width="5"/><path d="M-17-35h33v7L-17-4" fill="#8bbabd"/><path d="M0-37V0M-18-18h36" stroke="#fff6d9" stroke-width="4"/><rect x="-24" y="2" width="48" height="6" rx="2" fill="#ba7545"/></g>
+  <g id="flower"><path d="M0 0l-2-11M0 0l7-6" stroke="#4e9f5b" stroke-width="3"/><circle cy="-11" cx="-2" r="5" fill="#fff9db"/><circle cy="-11" cx="-2" r="2.4" fill="#eda841"/></g>
+  <g id="heart"><path d="M0 12C-30-7-9-20 0-9C9-20 30-7 0 12" fill="#ef7051"/></g>
+<g id="pine">
+ <ellipse rx="26" ry="7" fill="#579458" opacity=".42"/>
+ <path d="M0-2V-50" stroke="#8d6741" stroke-width="9"/>
+ <path d="M-30-18L-15-48H-22L-7-76H-13L0-101L15-76H9L24-47H17L32-17Q0-3-30-18" fill="#277c64"/>
+ <path d="M-30-18L-15-48H-22L-7-76H-13L0-101L5-78L-3-77L5-53L-5-53L5-21Z" fill="#4fa46a"/>
+</g>
+<g id="fence">
+ <path d="M-9-10H108M-9-21H108" stroke="#cea464" stroke-width="7"/>
+ {% for i in range(5) %}<path d="M{{i*24}} 0v-30l5-5 5 5v30" fill="#fff1cb"/>{% endfor %}
+</g>
+<g id="carrot">
+ <ellipse rx="9" ry="4.5" fill="#855735"/>
+ <path d="M-6-2q6-14 12 0Z" fill="#ff9841"/>
+ <path d="M0-6l-8-8M0-6v-13M0-6l8-8" stroke="#468a42" stroke-linecap="round" stroke-width="5"/>
+</g>
+<g id="lamp">
+ <ellipse rx="13" ry="4" fill="#937647" opacity=".36"/>
+ <path d="M0 0V-49" stroke="#386159" stroke-width="5"/><rect x="-8" y="-57" width="16" height="19" rx="5" fill="#fff1aa" stroke="#395d54" stroke-width="3"/><path d="M-13-55L0-67l13 12Z" fill="#33665d"/>
+</g>
+<g id="bench">
+ <path d="M-24-20V-1M24-20V-1" stroke="#785336" stroke-width="6"/>
+ <path d="M-30-11H30M-30-24H30" stroke="#c67939" stroke-width="11" stroke-linecap="round"/>
+ <path d="M-30-14H30M-30-27H30" stroke="#ffc173" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path id="canal" d="M-60 44Q55-12 274 29T573 21T1028 5M-130 187Q210 339 13 493Q-77 605 275 681"/>
+<path id="roads" d="M-50 348Q91 303 201 241L167 176M201 241Q287 190 394 263L450 210M394 263Q425 295 453 348Q358 389 284 466L188 464M453 348Q543 394 620 411Q686 412 751 453L834 387M620 411Q554 455 537 559L601 537M453 348Q501 304 519 278Q616 285 681 195L760 135M537 559Q357 580 284 466M681 195Q759 207 792 251L992 230"/>
+<!-- Household and garden -->
+<g id="cottage">
+ <ellipse cy="3" rx="119" ry="12" fill="#709950" opacity=".5"/>
+ <rect x="-87" y="-97" width="177" height="97" rx="4" fill="#fff2cb"/>
+ <path d="M-88-94H89V-75H-88Z" fill="#e6c297"/>
+ <rect x="46" y="-143" width="23" height="51" rx="4" fill="#b96747"/>
+ <path d="M-106-93l46-59H55l52 59Z" fill="currentColor"/>
+ <path d="M-79-122H79M-70-137H65M-95-107H89" stroke="#ad4e36" opacity=".38" stroke-width="3"/>
+ <path d="M-106-90H107" stroke="#914c3b" stroke-linecap="round" stroke-width="10"/>
+ <path d="M-40-90L5-132l45 42" fill="#fff5d2" stroke="#b24e35" stroke-width="7" stroke-linejoin="round"/>
+ <circle cx="5" cy="-103" r="9" fill="#568183"/>
+ <rect x="-13" y="-68" width="42" height="68" rx="15" fill="#499580"/>
+ <circle cx="20" cy="-27" r="3.5" fill="#ffe197"/><use href="#window" x="-53" y="-25"/><use href="#window" x="59" y="-25"/>
+ <path d="M-20-1H33" stroke="#c99c73" stroke-width="7" stroke-linecap="round"/>
+ <use href="#bush" x="-75" y="5"/><use href="#bush" x="86" y="8"/>
+</g>
+
+</defs>
+<path fill="url(#grass)" d="M0 0H960V640H0Z"/>
+{% for n in range(135) %}
+<path d="M{{(n*283)%965}} {{(n*n*53+17*n)%648}}l-4-6m4 6 5-4" stroke="#67ab5e" stroke-width="2.8" stroke-linecap="round" opacity=".66"/>
+{% endfor %}
+<g fill="none">
+<use href="#canal" stroke="#7aaf58" stroke-width="117"/>
+<use href="#canal" stroke="#ffe6a1" stroke-width="105"/>
+<use href="#canal" stroke="#54baba" stroke-width="91"/>
+<use href="#canal" stroke="#74d5d3" stroke-width="74"/>
+<use href="#canal" stroke="#b4eeeb" stroke-width="4" stroke-linecap="round" stroke-dasharray="15 69 8 32"/>
+<use href="#roads" stroke="#d3b46d" stroke-width="65" stroke-linejoin="round" stroke-linecap="round"/>
+<use href="#roads" stroke="#f7e1ac" stroke-width="60" stroke-linejoin="round" stroke-linecap="round"/>
+<use href="#roads" stroke="#e9ca87" stroke-width="4" stroke-dasharray="4 32 2 58" stroke-linecap="round"/>
+</g>
+<g transform="translate(68 306) rotate(-19)">
+<rect x="-69" y="-40" width="138" height="77" rx="7" fill="#976038"/>
+{% for n in range(9) %}<rect x="{{ -66+15*n }}" y="-37" width="13" height="71" rx="2" fill="#eaaa63"/>{% endfor %}
+<path d="M-64-42H64M-64 22H64" stroke="#865437" stroke-width="8" stroke-linecap="round"/>
+{% for x in (-65,0,65) %}{% for y in (-28,36) %}<rect x="{{x-5}}" y="{{y-24}}" width="10" height="28" rx="4" fill="#a66335"/><ellipse cx="{{x}}" cy="{{y-23}}" rx="6" ry="4" fill="#ffe3a8"/>{% endfor %}{% endfor %}
+</g>
+{% for x,y,z in [(0,157,1),(47,123,0.66),(19,203,0.84),(247,134,0.62),(297,157,0.76),(351,127,0.54),(569,133,0.7),(612,103,0.64),(668,116,0.52),(872,101,0.58),(940,158,1.2),(898,189,0.69),(960,337,0.76),(723,352,0.62),(681,345,0.72),(95,479,0.64),(330,310,0.61),(267,347,0.82),(219,347,0.59),(438,489,0.63),(405,467,0.55),(921,478,0.66)] %}
+<use href="{{'#tree' if loop.index%3 else '#pine'}}" transform="translate({{x}} {{y}}) scale({{z}})"/>
+{% endfor %}
+{% for x,y in [(92,181),(284,181),(323,183),(382,77),(520,82),(625,142),(874,170),(933,431),(671,351),(699,366),(439,513),(394,501),(330,594),(179,341),(320,348),(116,505)] %}<use href="#bush" transform="translate({{x}} {{y}}) scale(.56)"/>{% endfor %}
+<use href="#fence" transform="translate(824 172) scale(.75)"/>
+<use href="#fence" transform="translate(691 544) scale(.72)"/>
+<use href="#fence" transform="translate(203 525) scale(.66)"/>
+<use href="#bench" x="308" y="356"/><use href="#bench" x="677" y="542"/>
+<use href="#lamp" x="352" y="216"/><use href="#lamp" x="626" y="364"/><use href="#lamp" x="479" y="523"/><use href="#lamp" x="775" y="222"/>
+{% for x,y in [(291,373),(336,363),(356,348),(653,358),(365,490),(461,502),(925,211),(145,274),(242,192),(273,192),(432,517),(728,568),(713,574),(112,532),(323,586),(366,607),(918,476)] %}<use href="#flower" x="{{x}}" y="{{y}}"/>{% endfor %}
+<!-- Raised vegetable beds -->
+<g transform="translate(819 528) skewX(-16)">
+{% for j in range(2) %}<rect x="-41" y="{{j*38-22}}" width="134" height="36" rx="9" fill="#a76b39" stroke="#edd080" stroke-width="5"/>
+{% for i in range(5) %}<use href="#carrot" x="{{ -25+i*25 }}" y="{{j*38}}"/>{% endfor %}{% endfor %}</g>
+<!-- Small review pavilion and notice board -->
+<g transform="translate(170 435)">
+ <ellipse rx="88" ry="16" fill="#6fa45a"/>
+ <path d="M-63-90V0H67V-90Z" fill="#b88854"/>
+ <rect x="-55" y="-85" width="113" height="62" rx="4" fill="#ffedba"/>
+ <path d="M-82-85l26-36H55L84-85Z" fill="#596c9f"/>
+ <path d="M-82-85H84" stroke="#3b5076" stroke-width="9" stroke-linecap="round"/>
+ {% for x in (-45,-13,21) %}<g transform="translate({{x}} -72)"><rect width="24" height="32" rx="2" fill="white"/><path d="M5 7h14M5 14h14M5 21h9" stroke="#74968a" stroke-width="3"/></g>{% endfor %}
+</g>
+<use href="#cottage" transform="translate(761 140) scale(.68)" color="#e8754b"/>
+<use href="#cottage" transform="translate(833 389) scale(.75)" color="#7797cc"/>
+<use href="#cottage" transform="translate(605 529) scale(.65)" color="#c88b47"/>
+<!-- Open-sided collection stall -->
+<g transform="translate(162 181) scale(.76)">
+ <ellipse cy="4" rx="126" ry="13" fill="#599257" opacity=".42"/>
+ <path d="M-89-6v-109H84V-6" fill="#a75932"/>
+ <path d="M-80-7v-94H75V-7" fill="#f6c071"/>
+ <path d="M-78-93H74V-60H-78Z" fill="#d78842"/>
+ <path d="M-86-104V0M80-104V0" stroke="#744f37" stroke-width="11"/>
+ {% for x in (-57,-24,40) %}<use href="#parcel" x="{{x}}" y="-34"/>{% endfor %}
+ <rect x="-97" y="-36" width="191" height="38" rx="4" fill="#b96839"/><path d="M-91-23H90M-91-9H90" stroke="#d78747" stroke-width="10"/>
+ <rect x="-105" y="-44" width="207" height="11" rx="4" fill="#ffe5ad"/>
+ <path d="M-108-94l21-41H85l23 41Z" fill="#fdf0cd"/>
+ {% for x in range(9) %}<path d="M{{ -108+x*24 }}-94l{{21-5*x}}-41h19l{{5*x-16}} 41v7q-12 16-24 0Z" fill="{{'#ef684d' if x%2==0 else '#fff3d0'}}"/>{% endfor %}
+ <path d="M-87-135H84" stroke="#ac4c32" stroke-width="6" stroke-linecap="round"/>
+ <circle cy="-134" r="23" fill="#fff5d9" stroke="#e9864f" stroke-width="5"/><use href="#heart" y="-133"/>
+ <use href="#parcel" x="-106" y="13"/><use href="#parcel" x="-68" y="16"/>
+</g>
+<!-- Shared storehouse with an open loading bay -->
+<g transform="translate(443 227) scale(.83)">
+ <ellipse cy="3" rx="148" ry="17" fill="#488864" opacity=".4"/>
+ <path d="M-114-7v-107l113-51 115 51V-7" fill="#ffebbb"/>
+ <path d="M-114-98l113-48 115 50v-14L0-162l-114 44Z" fill="#d9b27e"/>
+ <path d="M-130-112L0-171l130 59v14L0-151l-130 55" fill="#245b59"/>
+ <path d="M-132-111L0-171l132 60" fill="none" stroke="#379987" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>
+ <rect x="-118" y="-15" width="236" height="17" rx="5" fill="#ac805a"/>
+ <rect x="-57" y="-84" width="114" height="80" rx="5" fill="#745846" stroke="#b0824f" stroke-width="7"/>
+ <path d="M-50-68H50M-50-54H50" stroke="#986a4c" stroke-width="10"/>
+ <path d="M-58-82H58" stroke="#458476" stroke-width="14"/>
+ <use href="#window" x="-88" y="-39"/><use href="#window" x="88" y="-39"/>
+ <circle cy="-118" r="25" fill="#236c5c" stroke="#fffaf0" stroke-width="4"/>
+ <path d="M0-105q-20 0-16-16 16 0 16 16M2-107q-4-17 14-19 3 17-14 19" fill="#ffd575"/>
+ <g id="shelf">{% for x,y in [(-34,-4),(0,-4),(33,-4),(-19,-31),(18,-31)] %}<use href="#parcel" x="{{x}}" y="{{y}}"/>{% endfor %}</g>
+ <path d="M-124 0h249" stroke="#ebd2a0" stroke-width="10" stroke-linecap="round"/>
+</g>
+
+{% for x,y,z in [(4,647,1.25),(72,637,0.86),(148,647,0.67),(242,647,0.86),(285,662,0.53),(391,666,0.64),(460,673,0.83),(683,652,0.65),(748,651,0.74),(881,662,0.66),(952,636,1)] %}
+<use href="{{'#tree' if loop.index%2 else '#pine'}}" transform="translate({{x}} {{y}}) scale({{z}})"/>
+{% endfor %}
+<path id="route" stroke="#ae7931" stroke-linecap="round" stroke-dasharray="6 12" stroke-width="5" fill="none"/>
+<ellipse id="destination" rx="27" ry="9" fill="#fffbe3" stroke="#dc9045" stroke-width="3"/>
+<g id="clerk" transform="translate(193 480) scale(.82)">
+ <ellipse rx="43" ry="7" fill="#725737" opacity=".19"/>
+ <g class="robot">
+ <path d="M0-67V-87" stroke="#244e50" stroke-width="5"/><circle cy="-88" r="7" fill="#f7944b"/>
+ <rect x="-24" y="-39" width="48" height="35" rx="16" fill="#fff9e6" stroke="#327366" stroke-width="4"/>
+ <rect x="-36" y="-74" width="72" height="48" rx="20" fill="#fff9e6" stroke="#327366" stroke-width="4"/>
+ <rect x="-28" y="-65" width="56" height="30" rx="13" fill="#204a49"/>
+ <path d="M-12-53v6M12-53v6" stroke="#97ffd5" stroke-width="6" stroke-linecap="round"/>
+ <use href="#heart" transform="translate(0 -16) scale(.56)"/>
+ </g>
+</g>
+{{person('giver','#df563f','#f6bd90','#593b30',1,0.77,true)}}
+{{person('courier','#19877c','#b77953','#392c2a',1,0.76,true)}}
+{{person('resident','#596ba8','#f6b984','#493432',-1,0.77)}}
+{{person('neighbor','#f3aa36','#cd885f','#373342',-1,0.56)}}
+<g id="signal"><circle r="19" fill="#fffdf1" stroke="#f3bf62" stroke-width="3"/><text y="8" text-anchor="middle" font-size="24" font-weight="bold" fill="#176451"></text></g>
+</svg>

@@ -1,0 +1,106 @@
+{% if not rows %}
+<section class="card empty"><h2>{{t('还没有申请','No requests yet')}}</h2><p>{{t('成员提交的申请会自动出现在这里。','Member requests will appear here automatically.')}}</p>
+<a href="/manage/cases">{{t('打开案例演练','Open the case lab')}} →</a></section>
+{% else %}
+<div class="audit-layout">
+  <aside class="roster" id="list">
+    <div class="roster-head">
+      <div class="row"><h2>{{t('申请列表','Requests')}}</h2><small>{{rows|length}} {{t('个案','cases')}}</small></div>
+      <input type="search" data-search=".case-pick" placeholder="{{t('搜索编号、物资或状态','Search ID, item or status')}}" aria-label="{{t('筛选申请','Filter cases')}}">
+      <div class="actions pills">
+        <button type="button" data-pick="all" aria-pressed="true">{{t('全部','All')}}</button>
+        <button type="button" data-pick="open" aria-pressed="false">{{t('有缺口','Shortfall')}}</button>
+        <button type="button" data-pick="again" aria-pressed="false">{{t('有复核','Rechecked')}}</button>
+      </div>
+    </div>
+    <div class="roster-scroll">
+    {% for r in rows %}
+      {% set state=s.status(r) %}
+      <a class="pick case-pick" href="{{url('cases',r.id)}}#detail" {% if r.id==chosen.id %}aria-current="true"{% endif %}
+      data-audit="{{r.id}} {{l(titles[r.id])}} {{l(items[r.item])}} {{l(statuses[state])}}" data-flags="{{'open' if gaps[r.id] else ''}} {{'again' if reviews[r.id]|length>1 else ''}}">
+        <div class="row"><b>{{r.id}}</b>{{badge(r)}}</div>
+        <strong>{{l(titles[r.id])}}</strong>
+        <small>{{l(items[r.item])}}{% if gaps[r.id] %} · {{t('本月还缺 ','Still needed ')}}{{gaps[r.id]}}{% endif %}{% if reviews[r.id]|length>1 %} · {{t('已复核','Rechecked')}}{% endif %}</small>
+      </a>
+    {% endfor %}
+    <p id="no-results" class="empty" hidden>{{t('无匹配申请。','No matching requests.')}}</p>
+    </div>
+  </aside>
+  {% set r=chosen %}
+  <div class="audit-detail stack" id="detail">
+    <section class="card stack">
+      <div class="row"><div class="actions"><span class="case-code">{{r.id}}</span><h2>{{l(titles[r.id])}}</h2>{{badge(r)}}</div>
+      <a class="small back-list" href="#list">{{t('全部申请','All cases')}} ↑</a></div>
+      {% if r.state=='approved' %}
+      {% set received=s.deliveries_for(r)|selectattr('period','equalto',s.period)|selectattr('status','equalto','received')|sum(attribute='amount') %}
+      <div class="mini-metrics">
+        {% for caption,n in [(t('当月核准','Approved'),r.result.units),(t('已分配','Allocated'),s.quantity(r)),(t('已签收','Received'),received),(t('仍缺','Unfilled'),gaps[r.id])] %}
+          <div><small>{{caption}}</small><b>{{n}}</b></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if gaps[r.id] %}
+      <div class="caution">{{t('本期还缺','Unfilled this month')}} {{gaps[r.id]}} × {{l(items[r.item])}}{{t('。已分配给其他家庭或已锁定的备款不会被追回。','. Existing allocations and reserves remain protected.')}}</div>
+      {% endif %}
+      {% if not reviews[r.id] %}
+        {% if r.result %}<p>{{r.result.reason}}</p><small>{{t('此前的申请未记录历史排序，无法还原原始队列。','Older requests lack an original queue snapshot.')}}</small>
+        {% else %}<p>{{t('本人授权之前，后台不展示代办人填写的申请正文。','Assisted statements remain hidden until consent.')}}</p>{% endif %}
+      {% endif %}
+      {% for e in logs[r.id] if e.kind=='finding' %}<div class="caution"><b>{{t('后续回访','Later finding')}}</b><p>{{e.data.text}}</p></div>{% endfor %}
+      {% for review in reviews[r.id]|reverse %}
+      {% set f=review.file %}{% set entry=review.decision %}
+      <div class="review-file">
+        <div class="row"><h3>{{t('首轮申请','First filing') if loop.revindex==1 else t('重新送审','Reassessment')}} · {{loop.revindex}}</h3>
+          {% if f %}<small>{{when(f)}} · {{l(route_names[f.data.route])}}</small>{% endif %}
+        </div>
+        {% if f %}
+        <div class="facts-line"><b>{{l(items[f.data.item])}}</b> · {{f.data.units}} {{t('份 / 月 ×','units / month ×')}} {{f.data.months}} {{t('个月','months')}} · {{t('自述急需','Urgent claim') if f.data.urgent else t('常规申请','Regular claim')}}</div>
+        <div class="testimony">
+          <div><small>{{t('本人陈述','Statement')}}</small><p class="prose">{{f.data.statement}}</p></div>
+          <div><small>{{t('当时可用的核对材料','Available evidence') if lab or (s.live and r.id in s.live.actors) else t('申报人补充说明，未经独立核实','Additional applicant statement, unverified')}}</small>
+            <p class="prose">{{f.data.evidence or t('没有附加材料。','No additional material.')}}</p></div>
+        </div>
+        {% endif %}
+        {% if entry %}
+          {% set d=entry.data %}
+          <section class="ruling {{'clarify' if not d.units else ''}}">
+            <div class="row"><div class="actions">{{source(d)}}<b>{{l(kinds[d.kind])}}{% if d.units %} · {{d.units}} {{t('份 / 月 ×','per month ×')}} {{d.months}} {{t('个月','months')}}{% endif %}</b>
+            {% if d.urgent %}<span class="urgent">{{t('首份急需','Urgent')}}</span>{% endif %}</div>
+            <small>#{{entry.seq}} · {{month(entry.period)}}</small></div>
+            <p>{{reason(d)}}</p>
+            {% if review.note %}<div class="follow"><strong>{{t('后续安排','Next check')}}</strong> {{l(review.note)}}</div>{% endif %}
+          </section>
+        {% else %}<div class="hint">{{t('本次没有有效决定，不计入核准量。','No valid decision for this filing. It adds no approved quantity.')}}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+    <section class="card stack">
+      <h2>{{t('物资怎么分到这户','How this household was served')}}</h2>
+      {% for closing in logs[r.id] if closing.kind=='close' %}
+      <div class="row closed-period">
+        <strong>{{month(closing.period)}}</strong>
+        <span>{{t('核准','Approved')}} {{closing.data.approved}}</span>
+        <span>{{t('月末已配','At close')}} {{closing.data.matched}}</span>
+        <span class="{{'miss' if closing.data.gap else 'ok'}}">{{t('月末缺口','Unfilled')}} {{closing.data.gap}}</span>
+      </div>
+      {% endfor %}
+      {% set count=namespace(n=0) %}
+      {% for e in logs[r.id]|reverse if e.kind=='queue' or (e.kind=='allocate' and not e.data.queue) %}
+      {% set count.n=count.n+1 %}
+      <div class="outcome">
+        <div class="row"><strong>{{month(e.period)}} · {{l(items[e.data.item])}} · {{round_label(e)}}</strong>{{round_link(e.seq)}}</div>
+        {% if e.kind=='queue' %}
+          {% for c in e.data.candidates %}{% if c.case==r.id %}
+            <p>{{t('本轮第','Rank ')}} {{loop.index}} / {{loop.length}} · {{t('可分','Available')}} {{e.data.capacity}} · <b class="{{'ok' if loop.index<=e.data.capacity else 'miss'}}">{{t('获得一份','One assigned') if loop.index<=e.data.capacity else t('排到本户前已用完','Exhausted before this turn')}}</b></p>
+            {% if c.preferred %}<small>{{t('使用新急户首份优先名额。','A first-parcel slot for a new urgent case.')}}</small>{% endif %}
+          {% endif %}{% endfor %}
+        {% else %}<p>{{t('定向支持已获本人授权，不占公共池顺位。','Consented sponsorship used no place in the shared queue.')}}</p>{% endif %}
+        <div class="links">{% for a in awards[e.seq] if a.case==r.id %}{{deposit_link(a.deposit)}}<span>→ {{a.delivery}} · {{s.deliveries[a.delivery].status|replace('received',t('已签收','Received'))|replace('ready',t('待签收','Pending'))|replace('released',t('已退回','Released'))|replace('reserved',t('已备款','Reserved'))}}</span>{% endfor %}</div>
+      </div>
+      {% endfor %}
+      {% if not count.n %}<p class="muted">{{t('核准后尚无可匹配的公共物资或定向捐赠。','No eligible donation has reached this request yet.') if r.state=='approved' else t('暂无分配记录。','No allocations yet.')}}</p>{% endif %}
+    </section>
+    <section class="card"><details><summary>{{t('展开本户全部流水','All activity for this case')}} · {{logs[r.id]|length}}</summary>{{trail(logs[r.id],'case')}}</details></section>
+  </div>
+</div>
+{% endif %}

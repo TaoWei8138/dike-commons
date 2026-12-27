@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}
+<header class="mast"><div class="width row">{{brand()}}{{lang()}}</div></header>
+<main class="narrow pad stack">
+<section class="card stack"><h1>{{t('接手一个慈善组织','Run an aid organization')}}</h1>
+<p>{{t('进入后自动运行。三份申请在等评审，仓库还是空的。虚构家庭和捐赠人会不断加入，你可以随时申请、捐赠、暂停和追查分配。','Enter to start the clock with three pending requests and empty shelves. Simulated households and donors join over time. Apply, donate, pause or trace an allocation whenever you like.')}}</p>
+<form method="post" action="/action">{{fields('open-run')}}<button class="primary full">{{t('进入组织','Enter organization')}} →</button></form>
+<small>{{t('独立演练空间，使用虚构资料和模拟物资。退出体验会清除这个空间。','Private simulation. Use fictional statements only. Signing out clears this space.')}}</small></section></main>
+{% endblock %}

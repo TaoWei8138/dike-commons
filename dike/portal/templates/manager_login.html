@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{t('管理后台','Manager access')}}{% endblock %}
+{% block body %}
+<header class="mast"><div class="width row">{{brand()}}<div class="actions">{{lang()}}</div></div></header>
+<main class="narrow pad stack">
+  <section class="card stack">
+    <span class="label"><b class="dot"></b> {{t('管理后台 · 只读','Manager · Read only')}}</span>
+    <h1>{{t('查看本机组织','Inspect this organization')}}</h1>
+    <p>{{t('管理者可以查看经授权的申请、评审依据和逐笔去向，无权改判、发放或代投票。','Inspect consented requests, decisions and deliveries. A manager cannot change awards, spend resources or vote.')}}</p>
+    {% if signed %}
+    <p class="hint">{{t('当前使用成员账号。请用独立浏览器登录后台，或退出当前账号后再进入。','You have a member session. Use another browser profile or sign out to access the manager desk.')}}</p>
+    {% if personal %}<a href="/manage/practice" class="button primary">{{t('查看当前体验空间的分配','View this practice space')}} →</a>{% endif %}
+    <a href="/account">{{t('返回我的账号','Back to account')}}</a>
+    {% else %}
+    <form method="post" action="/action" class="stack">{{fields('manager-login')}}
+      <label>{{t('本机管理访问码','Local access code')}}<input type="password" autocomplete="off" name="access" maxlength="128" required></label>
+      <small>{{t('由启动程序生成，保存在数据库同一目录的','Generated next to the database in')}} <b>{{access_file}}</b> {{t('文件中。请勿分享。','Keep this file private.')}}</small>
+      <button class="primary">{{t('进入管理后台','Enter manager desk')}} →</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="card soft stack">
+    <h2>{{t('先试一轮分配','Try an allocation')}}</h2>
+    <p>{{t('14 个虚构案例，3 个月，逐户查看 ChatGPT 的决定。试着增加一笔捐赠，看看谁会得到帮助。','Explore 14 fictional cases over three months. Review ChatGPT’s decisions and try an extra donation.')}}</p>
+    <a href="/manage/cases">{{t('打开案例演练，无需访问码','Open the case lab without a code')}} →</a>
+  </section>
+</main>
+{% endblock %}

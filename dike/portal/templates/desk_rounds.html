@@ -1,0 +1,89 @@
+{% if not rounds %}
+<section class="card empty"><h2>{{t('还没有可分配的捐赠','No matching gifts yet')}}</h2>
+<p>{{t('物资到账且有符合条件的申请时，这里会出现候选顺序。','An eligible request and matching stock will create a round here.')}}</p>
+{% if lab %}<a href="{{url('rounds',step=4)}}">{{t('进入首次公共分配','First shared allocation')}} →</a>{% endif %}</section>
+{% else %}
+<div class="audit-layout">
+  <aside class="roster" id="list">
+    <div class="roster-head"><div class="row"><h2>{{t('分配轮次','Rounds')}}</h2><small>{{rounds|length}}</small></div>
+      <input type="search" data-search=".round-pick" aria-label="{{t('筛选轮次','Search rounds')}}" placeholder="{{t('申请、物资或流水号','Case, item or event')}}">
+    </div>
+    <div class="roster-scroll">
+      {% for e in rounds|reverse %}
+      <a class="pick round-pick" href="{{url('rounds',e.seq)}}#detail" {% if e.seq==focus_round.seq %}aria-current="true"{% endif %}
+      data-audit="#{{e.seq}} {{e.case}} {{l(items[e.data.item])}} {{e.deposit}} {{e.gift}} {{month(e.period)}} {% if e.kind=='queue' %}{{e.data.candidates|map(attribute='case')|join(' ')}}{% endif %}">
+        <div class="row"><b>#{{e.seq}}</b><small>{{month(e.period)}}{% if lab %} · {{t('步骤','Step')}} {{e.step}}{% endif %}</small></div>
+        <strong>{{l(items[e.data.item])}} · {{round_label(e)}}</strong>
+        <small>{% if e.kind=='queue' %}{{e.data.candidates|length}} {{t('户候选','eligible')}} · {{awards[e.seq]|length}} {{t('份已配','assigned')}}{% else %}{{e.case}}{% endif %}</small>
+      </a>
+      {% endfor %}<p class="empty" id="no-results" hidden>{{t('无匹配轮次。','No matching rounds.')}}</p>
+    </div>
+  </aside>
+  {% set e=focus_round %}{% set d=e.data %}
+  <div class="audit-detail stack" id="detail">
+    <section class="card stack">
+      <div class="row"><div class="actions"><span class="case-code">#{{e.seq}}</span><h2>{{l(items[d.item])}} · {{round_label(e)}}</h2></div>
+        <small>{{when(e)}}</small><a href="#list" class="back-list">{{t('返回列表','Back to list')}} ↑</a></div>
+      {% if e.kind=='queue' %}
+      {% set size=d.candidates|length %}
+      {% set taken=awards[e.seq]|length %}
+      <div class="round-score">
+        <div><b>{{size}}</b> {{t('户候选','eligible')}}</div><span>→</span>
+        <div><b>{{taken}}</b> {{t('份已配','assigned')}}</div><span>·</span>
+        <div><b>{{size-taken}}</b> {{t('户本轮未获配','waiting this round')}}</div>
+      </div>
+      <div class="rule-text">
+      {% if d.stage==1 %}
+        <strong>{{t('这笔物资怎样排队','How the order was set')}}</strong>
+        <p>{{t('本笔可用','Available')}} {{d.capacity}} × {{d.entry_pct}}% = {{'%g'|format(d.capacity*d.entry_pct/100)}}{{t('，向上取整，最多给新急户',' rounded up to at most')}} {{(d.capacity*d.entry_pct+99)//100}} {{t('个首份优先名额。','priority slots for first-time emergencies.')}}
+        {{t('首次获助且急需的家庭先按获批时间、再按抽签排序。剩余名额依次比较获批时间、上月是否获配、本期是否急需、抽签数。','New urgent cases are ordered by term age, then draw. Remaining first parcels use term age, prior-month support, urgency, then draw.')}}</p>
+      {% elif d.stage>1 %}
+        <strong>{{t('本批先分首份，再逐份补足','First parcels before top-ups')}}</strong>
+        <p>{% if d.finish_first %}{{t('只差最后一份者优先。','Those missing just one unit come first.')}}{% endif %}{{t('本轮只比较尚未足额的家庭，依次看急需、获批时间和抽签。每户最多再得一份。','Only unmet needs enter. Rank by urgency, term age and draw. Each can receive at most one more unit in this pass.')}}</p>
+      {% else %}
+        <strong>{{t('预留到','Reserve for')}} {{month(d.due)}}</strong>
+        <p>{{t('本期资金','New credits')}} {{d.cash_total}} × {{d.reserve_pct}}%{{t('，向下取整，扣除已锁定份额后可再备',' rounded down. After existing commitments the remaining cap is')}} {{d.quota}}{{t('。','. ')}}
+        {{t('只用尚未花掉的本期资金，先看本期急需，再按抽签数，为仍在授权期内的家庭预留首份。','Use unspent current credits only. Prioritize urgent requests, then draw, for first parcels during authorized months.')}}</p>
+      {% endif %}
+      </div>
+      <div class="data-scroll"><table class="audit-table">
+        <caption>{{t('分配前的候选队列','Queue before this allocation')}}</caption>
+        <thead><tr>
+          {% for pair in [('序','Rank'),('申请','Case'),('分配前 / 核准','Before / limit'),('获批至今','Term age'),('上月获配','Prior'),('急需','Urgent'),('抽签数','Draw'),('本轮','Result')] %}<th>{{l(pair)}}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+        {% for c in d.candidates %}
+        <tr class="{{'within' if loop.index<=taken else 'outside'}}">
+          <td>{{loop.index}}</td><td>{{focus_link(c.case)}}<small>{{l(items[c.item])}}</small></td>
+          <td>{{c.given}} / {{c.approved}}</td><td>{{c.age}} {{t('月','mo')}}</td>
+          <td>{{t('是','Yes') if c.continuing else '—'}}</td>
+          <td>{{t('新急优先','Priority') if c.preferred else t('是','Yes') if c.urgent else '—'}}</td>
+          <td title="{{c.draw}}">{{'%.4f'|format(c.draw)}}</td>
+          <td><b class="{{'ok' if loop.index<=taken else 'miss'}}">{{t('获配 1','+1') if loop.index<=taken else t('未获配','Waiting')}}</b></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <div class="why"><strong>{{t('哪些条件决定了结果','What decided the outcome')}}</strong>
+      {% for note in cutoff_notes %}<p>{{note}}</p>{% endfor %}</div>
+      <small>{{t('获批时间从本次核准月算起，越早越优先。上月获配包括待签收。抽签数越小越靠前，仅在前项相同时比较。','Term age counts elapsed months since approval. Older terms come first. Prior allocations include pending receipts. A lower draw breaks remaining ties.')}}</small>
+      <small>{{t('抽签种子','Draw seed')}} {{d.lottery}} · {{t('月份编号','Month index')}} {{e.period}} · {{t('同一户本月各轮共用同一抽签数。','The same draw applies to a case throughout the month.')}}</small>
+      {% else %}
+        <p class="hint">{{t('捐赠人选择了本人授权公开的缺口，定向接续每月最多一份。这一笔直接给','The donor chose an applicant-authorized listing, limited to one directed parcel per month. Assigned to')}} {{focus_link(e.case)}}{{t('，不参与公共池排序。',' outside the shared queue.')}}</p>
+      {% endif %}
+    </section>
+    <section class="card stack">
+      <h2>{{t('从到账到分配','From deposit to allocation')}}</h2>
+      {% for a in awards[e.seq] %}
+      <div class="delivery-flow">
+        <div><small>{{t('捐赠 / 到账批次','Gift / batch')}}</small>{{a.gift}} · {{deposit_link(a.deposit)}}</div>
+        <span>→</span><div><small>{{t('余额变化','Balance')}}</small><b>{{a.data.before}} → {{a.data.left}}</b></div>
+        <span>→</span><div><small>{{t('签收单','Parcel')}}</small>{{a.delivery}}</div>
+        <span>→</span><div><small>{{t('受助申请','Case')}}</small>{{focus_link(a.case)}}</div>
+      </div>
+      {% endfor %}
+      <small>{{t('点击到账编号查看后续签收、释放或再次分配。','Open a batch to follow receipt, release or reassignment.')}}</small>
+    </section>
+  </div>
+</div>
+{% endif %}

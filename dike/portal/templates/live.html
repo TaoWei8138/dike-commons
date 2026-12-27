@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}{{t('运行组织','Run an organization')}}{% endblock %}
+{% block extra %}<link rel="stylesheet" href="/assets/live.css"><script defer src="/assets/live.js"></script>{% endblock %}
+{% block body %}
+{% macro control(op,label,cls='') %}<form method="post" action="/action">{{fields('run')}}<button class="{{cls}}" name="op" value="{{op}}">{{label}}</button></form>{% endmacro %}
+{% macro act(role,go,label) %}<form method="post" action="/action">{{fields('switch')}}<input type="hidden" name="role" value="{{role}}"><button class="ghost compact" name="go" value="{{go}}">{{label}} ↗</button></form>{% endmacro %}
+{% macro trace(e) -%}
+/manage/practice{% if e.kind in ('allocate','reserve') %}?view=rounds&amp;id={{e.data.queue or e.seq}}#detail{% elif e.case %}?id={{e.case}}#detail{% elif e.deposit %}?view=stock&amp;id={{e.deposit}}#detail{% else %}?view=history#ev-{{e.seq}}{% endif %}
+{%- endmacro %}
+{% macro describe(e) -%}
+{{l(event_names[e.kind])}}{% if e.case %} · {{l(case_names[e.case]) if e.case in case_names else e.case}}{% endif %}
+{% if e.data.get('units') %} · {{l(items[s.requests[e.case].item if e.case else e.data.item])}} × {{e.data.units}}{% elif e.kind=='decision' %} · {{t('请补充说明','Clarification needed')}}{% elif e.kind=='gift_flow' %} · {{t('已恢复','Resumed') if e.data.enabled else t('已停止，定期计划继续','Stopped. Standing plans continue.')}}{% endif %}
+{%- endmacro %}
+<header class="mast"><div class="width row">{{brand()}}<nav>
+<a href="/live" aria-current="page">{{t('运行组织','Operations')}}</a>
+<a href="/community">{{t('社区议事','Community')}}</a>
+<a href="/manage/practice">{{t('分配依据','Audit trail')}}</a>
+<a href="/">{{t('角色主页','Member home')}}</a>
+</nav>{{lang()}}</div></header>
+<main class="width" id="live-room">
+<section class="console" id="clock">
+<div class="row"><div class="clock-status"><i class="{{'on' if run.running else ''}}"></i>{{t('自动运行中','Running') if run.running else t('已暂停','Paused')}} &nbsp; · &nbsp; {{month(s.period)}} &nbsp; · &nbsp; {{run.cycles % month_ticks}} / {{month_ticks}} {{t('轮','cycles')}}</div>
+<div class="actions">
+{% if cadence==300 %}{{control('accelerate',t('恢复加速','Speed up'),'one')}}{% endif %}
+{% if run.gifts %}{{control('stop-gifts',t('停止新增模拟捐赠','Stop new simulated gifts'),'one')}}{% else %}{{control('resume-gifts',t('恢复新增模拟捐赠','Resume simulated gifts'),'one')}}{% endif %}
+{% if run.running %}{{control('pause',t('暂停运行','Pause'),'start')}}{% else %}
+{{control('once',t('只运行一轮','Run once'),'one')}}{{control('start',t('开始自动运行','Start running'),'start')}}
+{% endif %}</div></div>
+<h1>{% if queue_size %}{{queue_size}} {{t('份申请等待评审','request awaiting review' if queue_size==1 else 'requests awaiting review')}}
+{% elif gaps.values()|sum %}{{t('还缺','Still needed')}} {{gaps.values()|sum}} {{t('份物资','parcels')}}
+{% else %}{{t('目前核准的需求都已匹配','Approved needs are covered')}}{% endif %}</h1>
+<div class="row"><p>{{t('每','Every')}} {{cadence}} {{t('秒处理一轮，每 16 轮进入下月。','seconds. Each month lasts 16 cycles.')}} {{t('新家庭','New households')}} {{'✓' if run.households else '—'}} · {{t('模拟捐赠','Simulated gifts')}} {{'✓' if run.gifts else '—'}} · {{t('社区规则','Rules')}} v{{s.version}}</p>
+<button type="button" class="ghost compact" data-toggle="config" aria-controls="config" aria-expanded="false">{{t('调整运行方式','Run settings')}} ↓</button></div>
+</section>
+<form class="row card" id="config" hidden action="/action" method="post">{{fields('run')}}
+<label>{{t('每轮间隔','Cycle length')}}<select name="interval">{% for n in intervals %}<option value="{{n}}" {{'selected' if n==run.interval else ''}}>{{n}} {{t('秒','seconds')}}</option>{% endfor %}</select></label>
+<label class="check"><input type="checkbox" name="households" value="yes" {{'checked' if run.households else ''}}>{{t('每三轮增加一个家庭','New household every 3 cycles')}}</label>
+<label class="check"><input type="checkbox" name="gifts" value="yes" {{'checked' if run.gifts else ''}}>{{t('每两轮有新捐赠','Fresh gift every 2 cycles')}}</label>
+<button name="op" value="settings" class="primary">{{t('保存设置','Save settings')}}</button>
+<small>{{t('已有定期计划继续执行。加速运行六个模拟月后，每五分钟处理一轮，可随时恢复加速。','Standing plans continue. After six accelerated months the clock continues at five minutes per cycle. Speed it up any time.')}}</small></form>
+{% include "village.html" %}
+{% if flash.message is defined %}<div class="hint" role="status">{{l(flash.message)}}</div>{% endif %}
+<p id="network" class="alert" role="alert" hidden>{{t('连接中断，正在重新连接。','Connection lost. Reconnecting.')}}</p>
+<div class="live-grid">
+<div class="stack"><section class="card stack">
+<h2>{{t('参与救助','Participate')}}</h2>
+<div class="live-tabs">
+<button type="button" data-mode="contribute" aria-pressed="true">{{t('我要捐赠','Give')}}</button>
+<button type="button" data-mode="ask" aria-pressed="false">{{t('我需要帮助','Ask for help')}}</button>
+</div>
+<form class="stack" id="contribute" method="post" action="/action">{{fields('live-donate')}}
+<fieldset><legend>{{t('把什么放入公共池？','What will you contribute?')}}</legend>
+<div class="gift-choices">{% for k,name in items.items() %}<label><input type="radio" name="item" value="{{k}}" {{'checked' if k=='food' else ''}}><span>{{l(name)}}</span></label>{% endfor %}</div></fieldset>
+<div class="pair"><label>{{t('每次数量','Units per gift')}}<input type="number" name="units" value="2" min="1" max="100" required></label>
+<label>{{t('捐赠计划','Schedule')}}<select name="months"><option value="1">{{t('仅本次','Once')}}</option>{% for n in range(2,7) %}<option value="{{n}}">{{t('每月一次，共','Monthly for')}} {{n}} {{t('个月','months')}}</option>{% endfor %}</select></label></div>
+<small>{{t('物资只匹配同类需求。每单位模拟资金能兑换一份任意物资。','Goods match requests of the same type. A credit covers one parcel of any type.')}}</small>
+<button name="agree" value="yes" class="primary full">{{t('以捐赠人身份捐出','Contribute as donor')}} →</button>
+</form>
+<form class="stack" id="ask" method="post" action="/action" hidden>{{fields('live-submit')}}
+<label>{{t('需要的物资','Item needed')}}<select name="item">{% for k,name in items.items() if k!='cash' %}<option value="{{k}}">{{l(name)}}</option>{% endfor %}</select></label>
+<div class="pair">{% for key,label in [('units',t('每月份数','Monthly units')),('months',t('月数','Months'))] %}<label>{{label}}<select name="{{key}}">{% for n in (1,2,3) %}<option>{{n}}</option>{% endfor %}</select></label>{% endfor %}</div>
+<label>{{t('困难说明 · 仅填写虚构资料','Describe a fictional situation')}}<textarea rows="3" minlength="5" maxlength="1000" name="statement" required placeholder="{{t('例如，修缮房屋期间缺少保暖用品。','We lack warm clothes during repairs.')}}"></textarea></label>
+<label class="check"><input type="checkbox" name="urgent" value="yes">{{t('第一份物资急需','First parcel is urgent')}}</label>
+<input type="hidden" name="review_mode" value="{{'model' if model else 'practice'}}">
+{% if model %}<label class="check"><input type="checkbox" name="model_ok" value="yes" required>{{t('同意将本次虚构申请送至配置的外部大模型服务评审，可能产生费用。请勿填写个人信息。','Allow the external model to review this fictional filing. Charges may apply. Omit personal details.')}}</label>
+{% else %}<small>{{t('本空间对你新写的申请按填报量模拟核准，不判断真伪。不会调用外部模型。','New writing here gets practice approval as requested. No verification or external model call.')}}</small>{% endif %}
+<button class="primary full" name="agree" value="yes">{{t('以申请人身份提交','Submit as applicant')}} →</button></form>
+<div class="actions role-shortcuts">{{act('helper','new',t('替他人申报','Assist someone'))}}{{act('witness','handover',t('线下见证','Witness'))}}{{act('donor','gifts',t('我的捐赠','My gifts'))}}{{act('applicant','mine',t('我的申请','My requests'))}}</div>
+</section>
+<section id="receipts" class="stack">
+{% if last_gift %}<a class="card stack" href="/manage/practice?view=stock&amp;id={{last_gift.id}}#detail"><b>{{t('追查我最近的捐赠','Trace my latest gift')}} ↗</b><small>{{last_gift.gift}} · {{l(items[s.gifts[last_gift.gift].item])}} × {{last_gift.amount}} · {{t('已匹配','Assigned')}} {{last_gift.amount-last_gift.left}} · {{t('已签收','Received')}} {{s.deliveries.values()|selectattr('deposit','equalto',last_gift.id)|selectattr('status','equalto','received')|sum(attribute='amount')}}</small></a>{% endif %}
+{% for r in owned if s.pending(r) %}<form class="card stack" action="/action" method="post">{{fields('live-receive',r.id,r.version)}}<h3>{{t('等待你签收','Confirm your receipt')}}</h3>
+<p>{{l(items[r.item])}} × {{s.pending(r)|sum(attribute='amount')}} · {{r.id}}</p>
+{% for x in s.pending(r) %}<small>{{month(x.period)}} · {{x.id}} · {{x.amount}}</small>{% endfor %}
+<button name="agree" value="yes" class="primary">{{t('确认已收到以上模拟物资','Confirm all listed parcels received')}}</button></form>{% endfor %}
+</section>
+<section class="card" id="pool"><div class="row"><h2>{{t('物资池','Inventory')}}</h2><a href="/manage/practice?view=stock">{{t('逐笔核对','Ledger')}} ↗</a></div>
+{% for k,name in items.items() %}<div class="line"><span>{{l(name)}}</span><small>{{t('公共余额','Available')}} {{stock[k]}}</small>{% if k!='cash' %}<b>{{t('缺','Gap')}} {{gaps[k]}}</b>{% endif %}</div>{% endfor %}
+</section></div>
+<div class="stack">
+<section class="card stack" id="work"><div class="row"><h2>{{t('申请办理','Intake')}}</h2><div class="actions">
+{{control('arrival',t('＋ 新家庭','+ Household'),'compact')}}
+{% if local_queue %}{{control('review',t('处理待审申请','Review pending'),'primary compact')}}{% endif %}</div></div>
+<small>{{t('系统家庭沿用 ChatGPT 对相同材料的预审，并自动签收。','Generated households use earlier ChatGPT reviews and auto-confirm receipt.')}} {{t('你的新申请经同意后由外部模型评审。','An external model reviews your new filings with consent.') if model else t('自己填写的新申请仅作流程演练。','Your new requests use practice approval.')}}</small>
+{% if model and budget %}<p class="hint">{{t('模型请求已停止或达到上限，待审申请会保留。','Model paused or budget reached. Queued requests are retained.')}}</p>{% endif %}
+<div class="live-cases">
+{% for r in live_cases %}<a href="/manage/practice?id={{r.id}}#detail" class="queue-card">
+<div class="row"><strong>{{l(case_names[r.id]) if r.id in case_names else t('我的申请','My request') if r in owned else t('代办申请','Assisted request')}}</strong>
+<span class="badge {{s.status(r)}}">{{t('等待模型评审','Awaiting model') if r.state=='queued' and r.external_review else t('待审','Pending') if r.state=='queued' else l(statuses[s.status(r)])}}</span></div>
+<small>{{r.id}} · {{l(items[r.item])}} · {{t('申请','Requested')}} {{r.units}} × {{r.months}} {{t('个月','months')}}{% if r.state=='approved' %} · {{t('本月已配 / 核准','Allocated / approved')}} {{s.quantity(r)}} / {{r.result.units}}{% endif %}</small>
+{% if r.result %}<p>{{r.result.reason if r.reviewer!='practice' else t('流程演练，按填报量模拟核准。','Practice approval as requested.')}}</p>
+{% elif r.state=='queued' %}<p>{{r.statement|truncate(95)}}</p>{% endif %}</a>
+{% else %}<p>{{t('目前没有在办申请。','No open requests.')}}</p>{% endfor %}</div></section>
+<section class="card stack" id="stream"><div class="row"><h2>{{t('正在发生','Activity')}}</h2><a href="/manage/practice?view=history">{{t('查全部流水','All activity')}} ↗</a></div>
+{% for e in recent %}
+<a class="stream-item" href="{{trace(e)}}">
+<small>#{{e.seq}}</small><div><b>{{describe(e)}}</b>
+<small>{{e.case}} {{e.gift}} {{e.delivery}}</small></div><small><time datetime="{{e.at}}">{{e.at[11:19]}}</time></small></a>
+{% endfor %}</section>
+</div></div>
+<footer class="foot">{{t('独立演练 · 无实际支付和配送 · 退出体验后清除本空间','Private rehearsal · No payments or shipments · Signing out clears this space')}}</footer>
+</main>{% endblock %}

@@ -1,0 +1,34 @@
+<div class="columns"><div class="stack">
+<section class="card stack"><div class="row"><h1>{{t('社区议事','Community decisions')}}</h1><span class="badge">v{{s.version}}</span></div>
+<p>{{t('每个身份组分别计票，捐赠多少不增加票权。至少三个角色加入才能开始，第一票锁定本轮成员。每组达到 60% 后，以两组模拟收支对照试行，再由同一组成员重新表决。','Each role group votes separately. Gift size adds no votes. Three roles are needed to start. The first vote freezes membership. At 60% in every group, two synthetic trials run before a fresh vote.')}}</p>
+{% for field,labels in options.items() %}<div class="line"><span>{{l(labels)}}</span><strong>{{s.policy.continuity[field]}}%</strong></div>{% endfor %}
+<small>{{t('本机试用的简化表决。通过后只影响未来匹配，不追溯已发物资。讨论内容对所在空间成员可见，请勿填写申请资料。','Local pilot ballots affect future matching only. Discussion is visible to this space. Keep personal case details out.')}}</small></section>
+{% set stages={'open':t('初次表决','First vote'),'confirm':t('再次确认','Confirmation'),'closed':t('未通过','Not adopted'),'protected':t('覆盖保护未通过','Coverage safeguard failed'),'outdated':t('旧版提案','Superseded'),'adopted':t('已生效','Adopted')} %}
+{% for p in s.proposals.values()|reverse %}
+<section class="card stack">
+<div class="row"><h2>{{p.title}}</h2><span class="badge">{{stages[p.phase]}}</span></div>
+<p>{{p.reason}}</p><strong>{{l(options[p.field])}} &nbsp; {{p.original}}% → {{p.value}}%</strong>
+{% if p.trial %}<div class="hint"><strong>{{t('模拟试行 · 原规则 → 提案','Trial · Original → Proposed')}}</strong>
+{% for trial in p.trial %}<p class="small">{{trial.cash}} {{t('单位','units')}} · {{t('获助家庭月','Household-months')}} {{trial.base.served}} → {{trial.trial.served}} · {{t('新急户','New urgent')}} {{trial.base.urgent}} → {{trial.trial.urgent}} · {{t('首月承诺','First commitments')}} {{trial.base.backed}} → {{trial.trial.backed}}</p>{% endfor %}
+<small>{{t('两次均需保留至少 80% 覆盖且新急户获助不下降。','Both trials require at least 80% coverage and no loss to new emergencies.')}}</small></div>{% endif %}
+{% if p.eligible %}<p class="small">{{t('各组赞成票','Support by role')}} · {% for group,nums in counts(p).items() %}{{l(roles[group])}} {{nums[0]}}/{{nums[1]}} &nbsp;{% endfor %}</p>{% endif %}
+{% if p.phase in ('open','confirm') %}
+{% set ballot=p.votes if p.phase=='open' else p.confirmed %}
+{% if not p.eligible or me in p.eligible %}
+{% if me in ballot %}<small>{{t('我的选择','My vote')}} · {{t('支持','Support') if ballot[me] else t('保持不变','Keep current')}}</small>{% endif %}
+{% call form('vote',p.id) %}<input type="hidden" name="phase" value="{{p.phase}}"><div class="actions"><button class="primary compact" name="vote" value="yes">{{t('支持','Support')}}</button><button class="compact" name="vote" value="no">{{t('保持不变','Keep current')}}</button></div>{% endcall %}
+{% else %}<small>{{t('你在投票开始后加入，可以参与下轮。','You joined after this vote opened. You can vote next round.')}}</small>{% endif %}
+{% endif %}
+{% for by,comment in p.comments %}<p class="hint small">{{by}} · {{comment}}</p>{% endfor %}
+{% if p.phase in ('open','confirm') %}{% call form('comment',p.id) %}<label>{{t('参与讨论','Comment')}}<input name="comment" required maxlength="400"></label><button class="compact">{{t('发布评论','Post comment')}}</button>{% endcall %}{% endif %}
+</section>
+{% else %}<section class="card empty">{{t('暂无提案。所有角色都可以发起。','No proposals yet. All roles may start one.')}}</section>{% endfor %}
+</div>
+<aside class="card stack"><h2>{{t('发起提案','New proposal')}}</h2>
+<form class="stack" method="post" action="/action">{{fields('propose')}}
+<label>{{t('提案标题','Title')}}<input required name="title" maxlength="64"></label>
+<label>{{t('希望修改','Rule')}}<select name="field">{% for k,n in options.items() %}<option value="{{k}}">{{l(n)}}</option>{% endfor %}</select></label>
+<label>{{t('调整为百分之几','New percentage')}}<input name="value" type="number" min="0" max="100" required></label>
+<label>{{t('理由与可能代价','Rationale and trade-offs')}}<textarea required name="reason" rows="4" minlength="5" maxlength="600"></textarea></label>
+<button class="primary">{{t('提交社区讨论','Open for discussion')}}</button>
+</form></aside></div>

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block body %}
+{% set unread=notes|rejectattr('seen')|list|length %}
+{% macro form(action,id='',revision=0,confirm='') -%}
+<form method="post" action="/action" {% if confirm %}data-confirm="{{confirm}}"{% endif %}>{{fields(action,id,revision)}}{{caller()}}</form>
+{%- endmacro %}
+{% macro link(url,name,primary=false) -%}<a href="{{url}}" class="button {{'primary' if primary else ''}}">{{name}}</a>{%- endmacro %}
+{% macro navigation(url,name,selected) -%}<a href="{{url}}" {% if selected %}aria-current="page"{% endif %}>{{name}}</a>{%- endmacro %}
+{% macro state(r) -%}<span class="badge {{s.status(r)}}">{{l(statuses[s.status(r)])}}</span>{%- endmacro %}
+{% macro case_list(cases) %}
+{% for c in cases %}
+<a class="record" href="/case/{{c.id}}">
+  <div class="lead"><span class="tile {{c.item}}">{{l(items[c.item])[0]}}</span><div><strong>{{l(items[c.item])}} · {{c.units}} {{t('份','units')}}</strong><small>{{c.id}} · {{month(c.start)}}</small></div></div>
+  <div class="actions">{{state(c)}}<b>›</b></div>
+</a>
+{% else %}
+<div class="empty"><strong>{{t('还没有提交过申请','No requests yet')}}</strong><p>{{t('提交后，这里会显示办理进度和下一步。','After submission, track progress and next steps here.')}}</p></div>
+{% endfor %}
+{% endmacro %}
+{% macro news(entries) %}
+{% for n in entries %}
+<article class="notice {{'' if n.seen else 'fresh'}}"><span class="dot"></span><div><p>{{l(n.text)}}</p><small><time datetime="{{n.at}}">{{n.at[:10]}}</time>{% if n.case_id %} · <a href="/case/{{n.case_id}}">{{t('查看申请','Open request')}} →</a>{% endif %}</small></div></article>
+{% else %}<p class="empty">{{t('评审、分配和签收时会在这里通知你。','Decisions, allocations and receipts will appear here.')}}</p>{% endfor %}
+{% endmacro %}
+{% macro review_terms() %}
+{% if not s.demo %}<small>{{t('确认送审后，本机管理者可只读查看申请内容、历次决定与分配记录。','After consent, the local manager can inspect application details, reviews and allocations in read-only mode.')}}</small>{% endif %}
+<input type="hidden" name="review_mode" value="{{'model' if model else 'practice'}}">
+{% if model %}<label class="check"><input type="checkbox" required name="model_ok" value="yes">{{t('同意将本次虚构申请内容发给本机配置的外部模型服务评审。请勿填写任何个人信息。','Allow the configured external model to review these fictional statements. Do not include personal information.')}}</label>
+{% else %}<p class="hint">{{t('当前为流程演练，程序按填报数量和期限模拟核准，没有调用大模型。核准后仍需匹配物资。','Practice mode approves requested quantities and terms without a model call. Fulfillment depends on available stock.')}}</p>{% endif %}
+{% endmacro %}
+{% macro confirm(text) %}<label class="check"><input type="checkbox" name="agree" value="yes" required>{{text}}</label>{% endmacro %}
+{% macro listed_option() %}<label class="check"><input type="checkbox" name="listed" value="yes">{{t('允许捐赠人按匿名编号定向接续，只展示物资类型、当期缺口和编号。','Allow named support. Share only a request code, item and current shortfall with donors.')}}</label>{% endmacro %}
+{% macro shortfalls() %}
+  <h3>{{t('社区当前缺口','Current shortfalls')}}</h3>
+  <p class="small muted">{{t('已核准、尚未匹配的物资。只显示合计。','Approved needs awaiting allocation. Totals only.')}}</p>
+  {% for k,n in s.shortages().items() %}<div class="line"><span>{{l(items[k])}}</span><strong>{{n}} {{t('份','units')}}</strong></div>{% endfor %}
+{% endmacro %}
+<header class="mast"><div class="width row">
+  {{brand()}}
+  <nav>{{navigation('/',t('我的主页','Home'),not page)}}
+    {% if s.demo %}{{navigation('/live',t('运行组织','Run organization'),false)}}{% endif %}
+    {% if role=='donor' %}{{navigation('/gifts',t('我的捐赠','My gifts'),page=='gifts')}}{% endif %}
+    {% if role in ('applicant','witness') %}{{navigation('/handover',t('交接码','Handover'),page in ('handover','inspect'))}}{% endif %}
+    {{navigation('/community',t('社区议事','Community'),page=='community')}}
+    {{navigation('/inbox',t('消息','Inbox')+(' · '+unread|string if unread else ''),page=='inbox')}}
+    {% if s.demo %}{{navigation('/manage/practice',t('分配后台','Allocation desk'),false)}}{% else %}{{navigation('/manage/cases',t('案例演练','Case lab'),false)}}{% endif %}
+  </nav>
+  <div class="actions">{{lang()}}<a class="avatar" href="/account" aria-label="{{t('我的账号','My account')}}">{{ (user or l(roles[role]))[0]|upper }}</a></div>
+</div></header>
+<main class="width work">
+  {% if s.demo %}
+    {% if s.live %}<div class="row hint"><a href="/live">← {{t('回到运行中的组织','Return to the organization')}}</a> · {{t('自动运行中','Running') if s.live.running else t('已暂停','Paused')}}</div>{% endif %}
+    <div class="demo row">
+      <div class="switch"><span class="small">{{t('体验身份','Try as')}}</span>
+      {% call form('switch') %}{% for k,title in roles.items() %}<button class="compact" name="role" value="{{k}}" aria-pressed="{{'true' if k==role else 'false'}}" {{'disabled' if k==role else ''}}>{{l(title)}}</button>{% endfor %}{% endcall %}
+      </div>
+      <div class="actions small"><strong>{{month(s.period)}}</strong>{% if not s.live %}{% call form('advance',confirm=t('推进体验空间一个月？到期的计划会结束，定期捐赠会模拟到账。','Advance by one month? Due plans end and recurring gifts post.')) %}<button class="ghost compact">{{t('进入下月','Next month')}} →</button>{% endcall %}{% endif %}
+      {% call form('logout',confirm=t('退出后将无法返回此体验空间，确认退出？','You cannot return to this practice space. Leave?')) %}<button class="ghost compact">{{t('退出体验','Exit')}}</button>{% endcall %}</div>
+    </div>
+  {% else %}
+    <div class="row context"><span>{{l(roles[role])}} · {{user}}</span><span>{{month(s.period)}} · {{t('共享组织','Shared space')}} · {{t('大模型评审','Model review') if model else t('模拟核准','Practice review')}}</span></div>
+  {% endif %}
+  {% if budget and model %}<p class="alert">{{t('本次模型请求额度已用完或服务已暂停。待审申请会保留，重新启用服务后继续。','The model is paused or its call limit has been reached. Pending requests are saved.')}}</p>{% endif %}
+  {% if flash.message is defined %}<div class="hint" role="status">{{l(flash.message)}}</div>{% endif %}
+  {% if flash.handover is defined or flash.offline is defined %}
+  <section class="codebox stack">
+    {% if flash.offline is defined %}
+    <h2>{{t('请把私人查询码交给受助人','Give this private code to the recipient')}}</h2>
+    <p>{{t('只显示一次。本人可凭码绑定自己的申请人账号，也可交给独立见证人查询进度和登记线下签收。不要交给代办人。','Shown once. Use it to link an applicant account or ask a witness to look up status and record an offline receipt. Keep it from the helper.')}}</p>
+    {% else %}
+    <h2>{{t('代办已登记，请本人核对','Saved for the applicant to confirm')}}</h2>
+    <p>{{t('将交接码私下交给申请人，或交给为其回读的独立见证人。持码人可以查看申请内容，请勿公开。','Give this code privately to the applicant or a separate witness reading it back. The code reveals the request.')}}</p>
+    {% endif %}
+    <div class="actions"><code id="handover-value">{{flash.offline|default(flash.handover)}}</code><button type="button" class="compact" data-copy="handover-value">{{t('复制','Copy')}}</button></div>
+  </section>
+  {% endif %}
+  <a id="changed" class="hint" href="{{'/handover' if page=='inspect' else ''}}" hidden>{{t('有新进度，点击刷新。当前表单尚未提交。','New activity. Refresh when ready. Unsaved edits will be lost.')}}</a>
+  {% if page=='' %}{% include "home.html" %}
+  {% elif page in ('case','update','new','handover','inspect') %}{% include "request.html" %}
+  {% elif page in ('give','gifts') %}{% include "gifts.html" %}
+  {% elif page=='community' %}{% include "community.html" %}
+  {% elif page=='inbox' %}
+    <section class="narrow card"><div class="row"><h1>{{t('我的消息','Inbox')}}</h1>{% if unread %}{% call form('read') %}<button class="compact">{{t('全部标为已读','Mark all read')}}</button>{% endcall %}{% endif %}</div>{{news(notes)}}</section>
+  {% elif page=='account' %}
+    <section class="narrow card stack"><h1>{{t('我的账号','Account')}}</h1><h2>{{user or t('独立体验空间','Private rehearsal')}}</h2><p>{{l(roles[role])}} · {{me}}</p>
+    <p>{{t('退出体验后，无法返回此独立空间。','This practice space becomes inaccessible on exit.') if s.demo else t('退出后可重新登录，查看此前的记录。','Your records will be available when you sign back in.')}}</p>
+    {% call form('logout') %}<button class="outline">{{t('退出登录','Sign out')}}</button>{% endcall %}</section>
+  {% endif %}
+</main>
+<footer class="width foot">{{ t('本地试用 · 仅限虚构资料与模拟物资，不发生真实付款或配送','Local pilot · Fictional information only. No real payments or shipments.') }} · {{ t('大模型评审','Model review') if model else t('流程演练 · 无模型调用','Practice · No model calls') }}</footer>
+{% endblock %}

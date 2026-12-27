@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{t('分配工作台','Allocation desk')}}{% endblock %}
+{% block extra %}<link rel="stylesheet" href="/assets/desk.css">{% endblock %}
+{% block body %}
+{% macro nav(href, text, selected) %}<a href="{{href}}"{% if selected %} aria-current="page"{% endif %}>{{text}}</a>{% endmacro %}
+{% macro focus_link(k) %}<a href="{{url('cases',k)}}#detail">{{k}}</a>{% endmacro %}
+{% macro deposit_link(k) %}<a href="{{url('stock',k)}}#detail">{{k}}</a>{% endmacro %}
+{% macro round_link(seq) %}<a href="{{url('rounds',seq)}}#detail">{{t('顺位','Round')}} #{{seq}} ↗</a>{% endmacro %}
+{% macro badge(r) %}<span class="badge {{s.status(r)}}">{{l(statuses[s.status(r)])}}</span>{% endmacro %}
+{% macro reason(d) %}{{t('流程演练按申请数量与期限自动核准，未判断材料真伪。','Practice approved the requested quantity and term without verifying the claim.') if d.source=='practice' else d.reason}}{% endmacro %}
+{% macro source(d) %}<span class="source {{d.source}}">{{l(source_names[d.source])}}</span>{% endmacro %}
+{% macro when(e) %}{{month(e.period)}}{% if lab %} · {{t('步骤','Step')}} {{e.step}}{% else %} · <time datetime="{{e.at}}">{{e.at}}</time>{% endif %} · v{{e.version}}{% endmacro %}
+{% macro round_label(e) -%}
+{% if e.kind=='allocate' %}{{t('定向接续','Direct sponsor')}}{% elif not e.data.stage %}{{t('未来备款','Reserve')}}{% elif e.data.stage==1 %}{{t('首份分配','First parcel')}}{% else %}{{t('第','Parcel ')}}{{e.data.stage}}{{t('份补足','')}}{% endif %}
+{%- endmacro %}
+{% macro brief(e) %}
+{% set d=e.data %}
+{% if e.kind=='submitted' %}{{l(items[d.item])}} · {{d.units}} × {{d.months}} {{t('个月','months')}} · {{l(route_names[d.route])}}
+{% elif e.kind=='decision' %}{{l(source_names[d.source])}} · {{l(kinds[d.kind])}}{% if d.units %} · {{d.units}} × {{d.months}} {{t('个月','months')}}{% endif %}
+{% elif e.kind=='queue' %}{{l(items[d.item])}} · {{round_label(e)}} · {{d.candidates|length}} {{t('户候选','eligible')}} / {{d.capacity}} {{t('份可用','available')}}
+{% elif e.kind in ('allocate','reserve','release') %}{{l(items[s.requests[e.case].item])}} × {{d.units}} · {{t('本笔余额','Batch balance')}} {{d.before}} → {{d.left}}{% if e.kind=='reserve' %} · {{month(d.due)}}{% endif %}
+{% elif e.kind in ('plan','deposit','unrestricted','whatif') %}{{l(items[d.item])}} × {{d.units}} {% if e.kind=='plan' %} · {{d.months}} {{t('期','periods')}}{% endif %}
+{% elif e.kind in ('receive','due') %}{{l(items[s.requests[e.case].item])}} × {{d.units}} · {{month(d.due)}}{% if d.get('offline') %} · {{t('线下见证','Witnessed')}}{% endif %}
+{% elif e.kind=='finding' %}{{d.text}}
+{% elif e.kind=='gift_flow' %}{{t('恢复新增模拟捐赠','Simulated gifts resumed') if d.enabled else t('停止新增模拟捐赠，原定期计划继续','New simulated gifts stopped. Standing plans continue.')}}
+{% elif e.kind=='settings' %}{{d.seconds}} {{t('秒','seconds')}} · {{t('新家庭','Households')}} {{'✓' if d.households else '—'}} · {{t('新捐赠','Gifts')}} {{'✓' if d.gifts else '—'}}
+{% elif e.kind=='close' %}{{t('核准','Approved')}} {{d.approved}} · {{t('已配','Allocated')}} {{d.matched}} · {{t('缺口','Gap')}} {{d.gap}}
+{% elif e.kind=='adopted' %}{{d.title}} · {{l(options[d.field])}} {{d.old}}% → {{d.value}}%
+{% elif e.kind=='whatif_rule' %}{{t('新急户首份优先比例','New urgent share')}} {{d.share}}%
+{% elif e.kind=='confirmed' %}{{t('线下回读','Offline readback') if d.offline else t('本人在线确认','Online confirmation')}}
+{% elif e.kind in ('paused_gift','resumed_gift') %}{{l(items[d.item])}}
+{% endif %}
+{% endmacro %}
+{% macro trail(entries,mode='all') %}
+<div class="trail">
+{% for e in entries|reverse %}
+<article id="ev-{{e.seq}}" class="trail-row" data-audit="{{e.case}} {{e.gift}} {{e.deposit}} {{e.delivery}} {{l(events[e.kind])}} #{{e.seq}} {{month(e.period)}}">
+  <span class="serial">#{{e.seq}}</span>
+  <div><div class="trace-head"><strong>{{l(events[e.kind])}}</strong><small>{{when(e)}}</small></div>
+    <div class="trace-text">{{brief(e)}}</div>
+    <div class="links">
+      {% if e.case and mode!='case' %}{{focus_link(e.case)}}{% endif %}
+      {% if e.gift %}<span>{{e.gift}}</span>{% endif %}
+      {% if e.deposit and mode!='batch' %}{{deposit_link(e.deposit)}}{% endif %}
+      {% if e.delivery %}<span>{{e.delivery}}</span>{% endif %}
+      {% if e.kind=='queue' %}{{round_link(e.seq)}}{% elif e.kind in ('allocate','reserve') %}{{round_link(e.data.queue or e.seq)}}{% endif %}
+    </div>
+    {% if e.kind=='adopted' %}
+      <details><summary>{{t('查看分组表决和试行','Votes and safeguards')}}</summary>
+      {% for group,n in e.data.votes.items() %}{{l(roles[group])}} {{n[0]}}/{{n[1]}} &nbsp;{% endfor %}
+      {% for row in e.data.trial %}<p>{{t('覆盖','Coverage')}} {{row.base.served}} → {{row.trial.served}} · {{t('新急户','Urgent')}} {{row.base.urgent}} → {{row.trial.urgent}}</p>{% endfor %}</details>
+    {% endif %}
+  </div>
+</article>
+{% else %}<p class="empty">{{t('暂无流水。','No activity yet.')}}</p>{% endfor %}
+</div>
+{% endmacro %}
+<header class="mast desk-mast"><div class="width row">{{brand()}}
+<nav>
+{{nav('/manage/cases',t('案例演练','Case lab'),lab)}}
+{% if personal %}{{nav('/manage/practice',t('我的体验空间','My rehearsal'),not lab)}}{% endif %}
+{{nav('/manage',t('本机组织','Local organization'),not lab and manager)}}
+</nav>
+<div class="actions">{{lang()}}{% if manager %}<form method="post" action="/action">{{fields('logout')}}<button class="compact">{{t('退出管理','Sign out')}}</button></form>{% else %}<a class="small" href="/">{{t('返回应用','Back to app')}} ↗</a>{% endif %}</div>
+</div></header>
+<main class="desk width">
+  {% if personal %}<a class="button primary" href="/live">{{t('回到组织，办理业务','Participate in this organization')}} →</a>
+  {% elif lab and not signed %}<form action="/action" method="post">{{fields('open-run')}}<button class="primary">{{t('进入可操作的组织','Open a working organization')}} →</button></form>{% endif %}
+  <div class="desk-top row">
+    <div><div class="eyebrow"><b class="dot"></b> {{t('管理后台','Manager')}} / {{t('虚构案例','Fictional cases') if lab else t('体验空间','Practice') if personal else t('本机组织 · 只读','Local · Read only')}}</div>
+    <h1>{{t('分配工作台','Allocation desk')}}</h1></div>
+    {% if lab %}
+    <div class="actions top-cta">
+      <a class="button" href="/manage/cases?step=12&amp;view=rounds">{{t('回看两份食品怎么分','Explore a shortfall')}} ↗</a>
+      <button class="primary" data-toggle="experiment" aria-expanded="{{'true' if trial else 'false'}}">{{t('试改规则或捐赠','Try a change')}}</button>
+    </div>
+    {% else %}<span class="badge"><b class="dot"></b> {{month(s.period)}} · v{{s.version}} · {{t('大模型已启用','Model enabled') if model else t('模拟核准','Practice review')}}</span>{% endif %}
+  </div>
+  {% if lab %}
+  {% include 'steps.html' %}
+  {% else %}
+  <p class="desk-note">{{t('查看本人授权后的申请和历次依据。后台不能改判、领用物资或代投票。','Review authorized requests and decisions. This desk cannot change awards, collect supplies or vote.')}}</p>
+  <a id="changed" class="hint" href="{{back}}" hidden>{{t('有新记录，点击更新。','New activity. Refresh to view.')}}</a>
+  {% endif %}
+  <div class="metrics">
+    {% for name,value,label,section in [
+      (t('申请个案','Requests'),rows|length,t('累计户次','Cases to date'),'cases'),
+      (t('历次评审','Decisions'),review_count,t('含补证后复核','Includes rechecks'),'cases'),
+      (t('累计到账','Posted'),totals['posted'],t('物资与资金合计','Parcels and credits'),'stock'),
+      (t('已签收','Received'),totals['received'],t('待签收 ','Pending ')+totals['ready']|string,'stock'),
+      (t('当月缺口','Current gap'),gap,t('核准但尚未分配','Unfilled units'),'rounds')] %}
+      <a href="{{url(section)}}" class="metric {{'warn' if loop.last and gap else ''}}"><span>{{name}}</span><b>{{value}}</b><small>{{label}}</small></a>
+    {% endfor %}
+  </div>
+  <nav class="desk-tabs" id="workbench">
+  {% for k,label in views.items() %}
+  {{nav(url(k)+'#workbench',l(label),k==view)}}{% endfor %}
+  </nav>
+  {% if view=='cases' %}{% include "desk_cases.html" %}
+  {% elif view=='rounds' %}{% include "desk_rounds.html" %}
+  {% elif view=='stock' %}{% include "desk_stock.html" %}
+  {% else %}
+  <section class="card activity"><div class="row"><h2>{{t('全部流水','All activity')}} · {{whole}}</h2>
+    <label class="search">{{t('筛选','Filter')}}<input type="search" data-search=".trail-row" placeholder="{{t('编号、事件或月份','ID, event or month')}}"></label></div>
+    <p class="small muted">{{t('同一月份内按流水号倒序。可按申请、捐赠、到账批次或签收单号追查。','Newest first. Search by request, gift, deposit or parcel ID.')}}</p>
+    {% if closed %}<div class="actions history-summary">
+      <strong>{{t('各期结算时仍未分配','Unfilled at month end')}}</strong>
+      {% for p,n in closed.items() %}<span class="badge">{{month(p)}} · {{n}} {{t('份','units')}}</span>{% endfor %}
+    </div>{% endif %}
+    {{trail(s.journal)}}
+    <p class="empty" id="no-results" hidden>{{t('没有符合条件的记录。','No matching entries.')}}</p>
+  </section>
+  {% endif %}
+  <footer class="foot">{{t('仅供机制试验 · 所有物资与资金均为模拟单位 · 每单位资金可兑换一份物资','For simulation only · One simulated credit covers one parcel')}}</footer>
+</main>
+{% endblock %}

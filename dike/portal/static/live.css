@@ -1,0 +1,127 @@
+#live-room {margin-top:24px}
+.console {background:#113f35;color:white;border-radius:20px;padding:23px 28px;margin-bottom:18px}
+.console h1 {margin:12px 0 15px;letter-spacing:-.02em}
+.console p,.clock-status {font-size:14px;color:#d8eada}
+.clock-status {display:flex;gap:9px;align-items:center}
+.clock-status i {display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffce78}
+.clock-status .on {background:#8df1ab;box-shadow:0 0 0 5px #6be19626}
+.console button.start {background:#ffcf77;color:#153f35;border:0}
+.console button.one {background:transparent;color:white;border-color:#628779}
+.console button.ghost {color:white;border-color:#588173}
+.console button:hover {background:#426d62;color:white}
+.live-grid {display:grid;grid-template-columns:minmax(0, .88fr) minmax(0, 1.12fr);gap:20px;align-items:start}
+.live-grid>div {min-width:0}
+#config,#live-room>.hint {margin-bottom:17px}
+#config label {min-width:115px}
+.live-tabs,.gift-choices {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.live-tabs {padding:4px;border-radius:13px;background:#edf3ee}
+.live-tabs button {background:transparent;border:none;color:#557568}
+.live-tabs button[aria-pressed=true] {color:var(--ink);background:white;box-shadow:0px 2px 5px #132d2622}
+.gift-choices {margin-top:7px}
+.gift-choices label {display:flex;gap:10px;align-items:center;cursor:pointer;padding:12px;border-radius:10px;border:1px solid var(--edge)}
+.gift-choices input {margin:0}
+.gift-choices label:has(:checked) {border-color:var(--green);background:#e7f2e9}
+.role-shortcuts {gap:0;justify-content:space-between;border-top:1px solid var(--edge);padding-top:12px}
+.role-shortcuts button {padding:4px;font-size:13px}
+.live-cases {max-height:455px;overflow:auto;scrollbar-width:thin}
+.queue-card {display:block;border-top:1px solid var(--edge);padding:15px 3px 12px;color:var(--ink)}
+.queue-card:hover,.stream-item:hover {background:#f3f8f0;text-decoration:none}
+.queue-card p {font-size:14px;color:var(--muted);font-weight:400;margin-top:6px}
+.queue-card small {margin:5px 0;font-weight:500}
+.queue-card .queued {background:#fff0d8;color:#74430b}
+.stream-item {display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border-top:1px solid var(--edge);padding:12px 0;font-size:14px;overflow-wrap:anywhere}
+.stream-item small {font-weight:400}
+#stream {gap:0}#stream h2 {margin-bottom:16px}
+#receipts:empty {display:none}
+#receipts .card {background:#fff3de}
+@media(max-width:810px) {
+ .live-grid {grid-template-columns:minmax(0,1fr)}
+ .console {padding:18px}.console p {font-size:13px}
+ .console h1 {font-size:23px}
+ .live-grid .card {padding:16px}
+ .gift-choices label {font-size:14px;padding:9px}
+ .stream-item {grid-template-columns:36px 1fr}
+ .stream-item>small:last-child {display:none}
+ #live-room {margin-top:14px}
+}
+
+/* The ledger controls stay mounted while the scene changes. */
+#live-room {margin-top:16px}
+#clock {position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 20px;padding:16px 24px;border-radius:18px 18px 0 0;margin-bottom:0}
+#clock>.row:first-child {display:contents}
+#clock .clock-status {grid-area:1/1;white-space:nowrap}
+#clock .actions {grid-area:1/2;justify-content:flex-end}
+#clock h1 {grid-area:2/1;font-size:22px;margin:0}
+#clock>.row:last-child {grid-area:2/2;justify-content:flex-end}
+#clock button {min-height:36px;padding:7px 14px;font-size:14px}
+#clock p {font-size:13px}
+#config,#live-room>.hint {margin:10px 0}
+#village {background:white;border:1px solid #d6e1d6;overflow:hidden;border-radius:0 0 18px 18px;margin-bottom:20px;border-top:none}
+.village-map {position:relative;background:#c3dfb5}
+.park {display:block;width:100%;height:auto}
+#village {display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:stretch}
+.places>* {position:absolute;display:flex;transform:translate(-50%,-50%);align-items:center;min-height:0;padding:5px 12px;gap:4px;border-radius:18px;background:#fffdf0;border:1px solid #a89c70;font-size:14px;line-height:1.4;box-shadow:0 3px 0 #64542a38;color:#234d3e;white-space:nowrap}
+.places>*:nth-child(1) {left:16.8%;top:6%}
+.places>*:nth-child(2) {left:46%;top:8%}
+.places>*:nth-child(3) {left:17.5%;top:46%}
+.places>*:nth-child(4) {left:87%;top:44%}
+.places>*:hover {background:white;text-decoration:none;box-shadow:0 3px 7px #64542a55}
+.story {display:flex;flex-direction:column;gap:18px;padding:24px;min-width:0}
+.story-heading label {font-size:24px;font-weight:700}
+.story-heading p {color:#4d655c;font-size:14px;margin:5px 0 12px}
+.story-main {background:#f4f7f1;border-radius:12px;padding:14px}
+.town-links {display:grid;gap:10px;border-top:1px solid var(--edge);margin-top:auto;padding-top:14px;font-size:14px}
+.story-heading select {min-height:34px;margin-top:4px;background:#f4f7f1;padding:4px 7px;font-size:14px;cursor:pointer}
+.story-main {min-width:0;overflow-wrap:anywhere}
+.story-main p {color:#4d655c;font-size:14px;line-height:1.6;margin-top:7px;overflow-wrap:anywhere}
+.timeline {gap:6px;flex-wrap:nowrap}
+.timeline button {border-radius:50%;font-size:20px;min-height:38px;width:38px;padding:0;line-height:1}
+.timeline #follow {border-radius:9px;font-size:13px;width:80px;background:var(--green);color:white}
+.timeline #follow:disabled {background:#e5f6e5;color:#266345;opacity:1}
+.timeline button:disabled {opacity:.45;cursor:default}
+.park .carried,.park .filing {display:none}
+.park .box .carried,.park .paper .filing {display:block}
+.park :is(.selectable,#giver,#clerk,#courier) {cursor:pointer}
+.park :is(.selectable,#giver,#clerk,#courier):hover {filter:drop-shadow(0 0 5px white)}
+@keyframes step {from {transform:rotate(-26deg)}to {transform:rotate(26deg)}}
+@keyframes bounce {from {transform:translateY(0)}to {transform:translateY(-3px)}}
+@media (prefers-reduced-motion:no-preference) {
+ .park .walking .footstep {animation:step .24s ease-in-out infinite alternate}
+ .park .walking .foot-2 {animation-direction:alternate-reverse}
+ .park .walking .upper {animation:bounce .12s ease-in-out infinite alternate}
+ #village:not(.still) .park .robot {animation:bounce 1.2s ease-in-out alternate infinite}
+ #village:not(.still) .park .checking .robot {animation-duration:.35s}
+}
+@media(max-width:1130px) {
+ #village {display:block}
+ .story {display:grid}
+ .town-links,.story-heading p {display:none}
+ .story-heading label {font-size:18px}
+ .story-main {background:transparent;padding:0}
+ #clock {display:block;padding:12px 18px}
+ #clock>.row:first-child {display:flex}
+ #clock>.row:last-child {justify-content:space-between}
+ .story {grid-template-columns:1fr auto;gap:10px;padding:14px}
+ .story-heading {display:flex;align-items:center;gap:12px;min-width:0}
+ .story-heading label {white-space:nowrap}
+ .story-heading select {max-width:205px;margin:0}
+ .story-main {grid-area:2/1/3/3}
+}
+@media(max-width:650px) {
+ #clock {padding:12px}
+ #clock h1 {font-size:19px;line-height:1.4;margin:8px 0 3px}
+ #clock button {font-size:12px;padding:6px 10px;min-height:33px}
+ #clock>.row {gap:6px}
+ #clock>.row:last-child {display:grid;grid-template-columns:1fr auto}
+ #clock p {font-size:11px;line-height:1.4}
+ #clock .clock-status {font-size:12px}
+ .places>* {font-size:10px;min-height:22px;gap:1px;padding:2px 6px}
+ .story {padding:10px;gap:8px}
+ .story-heading label {font-size:13px}
+ .story-heading {flex-direction:column;align-items:flex-start;gap:1px}
+ .story-heading select {padding:4px;font-size:13px}
+ .story-main,.story-main p {font-size:13px}
+ .timeline {gap:3px}
+ .timeline button {min-height:32px;width:32px;font-size:16px}
+ .timeline #follow {width:60px;font-size:12px}
+}

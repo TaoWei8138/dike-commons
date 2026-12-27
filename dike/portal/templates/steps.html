@@ -1,0 +1,41 @@
+<section class="stepper">
+  <div class="step-title"><div class="stamp">{{month(s.period)}}</div>
+    <div class="step-summary"><small>{{t('事件','Event')}} {{'%02d'|format(step)}} / {{last}} · {{t('规则','Rules')}} v{{s.version}}</small>
+    <strong>{{l(steps[step-1]) if not trial else t('调整后的分配','Adjusted allocation')}}</strong></div>
+    <div class="steps-nav actions">
+      <a href="{{url(step=1)}}" class="restart">{{t('从头看','Restart')}}</a>
+      {% if step>1 %}<a class="button compact" href="{{url(step=step-1)}}" aria-label="{{t('上一步','Previous step')}}">←</a>{% else %}<button disabled class="compact">←</button>{% endif %}
+      {% if step<last %}<a class="button compact" href="{{url(step=step+1)}}">{{t('下一步','Next')}} →</a>{% else %}<button disabled class="compact">{{t('已到末步','Last step')}}</button>{% endif %}
+    </div>
+  </div>
+  <div class="rail" aria-label="{{t('时间线','Timeline')}}">
+    {% for copy in steps %}<a href="{{url(step=loop.index)}}" title="{{loop.index}} · {{l(copy)}}" aria-label="{{loop.index}} · {{l(copy)}}" class="{{'past' if loop.index<step else 'now' if loop.index==step else ''}}" {% if loop.index==step %}aria-current="step"{% endif %}>{{loop.index}}</a>{% endfor %}
+  </div>
+  <div class="rail-labels"><small>{{t('一月 · 初审与备款','Jan · First reviews')}}</small><small>{{t('二月 · 断捐与接续','Feb · Interruption')}}</small><small>{{t('三月 · 续助','Mar · Renewal')}}</small></div>
+</section>
+<p class="desk-note">{{t('ChatGPT 根据虚构材料逐案作出决定。切换步骤会按当时的库存与规则重新分配，不会调用外部 API 或改动本机组织。','ChatGPT reviewed each fictional file in advance. Moving through the exercise recomputes allocations without API calls or changes to local accounts.')}}</p>
+<section id="experiment" class="experiment" {% if not trial %}hidden{% endif %}>
+  <div class="row"><h2>{{t('试一次不同的分配','Try a different allocation')}}</h2>
+    <a href="/manage/cases?step={{step}}&amp;view={{view}}">{{t('恢复原场景','Reset scenario')}}</a>
+  </div>
+  <p class="small">{{t('所选步骤开始前调整首份比例，步骤结束后再加入一笔捐赠。其他申请、评审决定和抽签数不变。','Change the first-parcel share before the chosen step. Add an optional gift after it. Requests, reviews and draw values stay fixed.')}}</p>
+  <form method="get" action="/manage/cases" class="trial-grid">
+    <input type="hidden" name="view" value="{{view}}">
+    <input type="hidden" name="step" value="{{step}}">
+    <label>{{t('从哪一步开始','Starting step')}}<select name="change" data-effect>{% for n in range(1,step+1) %}<option value="{{n}}" {{'selected' if (at or change if trial else step)==n else ''}}>{{n}} · {{l(steps[n-1])}}</option>{% endfor %}</select></label>
+    <label>{{t('新急户优先比例','Urgent share')}}<select name="share">{% for n in (0,25,50,75,100) %}<option value="{{n}}" {{'selected' if n==share else ''}}>{{n}}%{{t('（原规则）',' (base)') if n==25 else ''}}</option>{% endfor %}</select></label>
+    <label>{{t('额外捐赠','Extra gift')}}<select name="item"><option value="">{{t('不增加','None')}}</option>{% for k,n in items.items() %}<option value="{{k}}" {{'selected' if k==item else ''}}>{{l(n)}}</option>{% endfor %}</select></label>
+    <label>{{t('追加数量','Units')}}<input type="number" name="units" min="1" max="20" value="{{units or 2}}" required></label>
+    <button class="primary">{{t('重新分配','Recalculate')}} →</button>
+  </form>
+  {% if trial %}
+  <div class="compare">
+    <div><strong>{{t('本期缺口','Gap this month')}} {{base_gap}} → {{gap}}</strong><small>{{t('原场景 → 调整后，按户列出已分配及备款的变化。','Base → trial. Changes in assigned and reserved parcels by request.')}}</small></div>
+    <div class="actions">{% for p,k,b,a in changes %}
+    <a href="{{url('cases',k)}}#detail" class="badge {{'plus' if a>b else 'minus'}}">{{month(p)}} · {{k}} &nbsp; {{b}} → {{a}}</a>
+    {% else %}<span>{{t('截至此步，各户分配份数没有变化。','No changes in household quantities through this step.')}}</span>{% endfor %}</div>
+  </div>
+  {% else %}
+  <a class="small" href="/manage/cases?step=12&amp;view=rounds&amp;share=75&amp;change=12">{{t('试一试第 12 步把 25% 改成 75%','Try 75% instead of 25% at step 12')}} ↗</a>
+  {% endif %}
+</section>

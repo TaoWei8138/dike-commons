@@ -5,20 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dike-commons"
 version = "0.1.0"
-description = "Compare community aid policies on the same simulated requests and donations."
+description = "Run a local multi-role aid community and test LLM-assisted reviews and allocation rules with fictional data."
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.12"
 dependencies = ["pydantic==2.9.2", "numpy==2.1.2", "scipy==1.14.1"]
 
+[project.optional-dependencies]
+portal = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "jinja2>=3.1.6,<4"]
+portal-test = ["httpx>=0.27,<1"]
+
 [project.scripts]
 dike-commons = "dike.__main__:main"
+dike-portal = "dike.portal.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["dike", "dike.*"]
 
 [tool.setuptools.package-data]
-dike = ["viewer.html"]
+"dike.portal" = ["templates/*.html", "static/*.svg", "static/*.css", "static/*.js"]
+dike = ["viewer.html", "review.html", "agency.html", "support.html", "support-en.html"]
 
 [tool.ruff]
 line-length = 110

@@ -1,0 +1,53 @@
+{% if page=='give' %}
+<div class="columns"><section class="card stack">
+<a href="/" class="back">← {{t('我的主页','Home')}}</a>
+<h1>{{t('发起捐赠','Give supplies')}}</h1>
+<p>{{t('每个模拟资金单位可兑换一份任意类型的物资。实物仅用于同类请求。','One simulated credit covers one parcel of any type. In-kind gifts match the same item only.')}}</p>
+<form class="stack" method="post" action="/action" id="gift-form">
+{{fields('donate')}}
+<label>{{t('支持对象','Recipient')}}<select name="target" id="target">
+<option value="">{{t('公共池 · 自动匹配社区需求','Shared pool · Match open requests')}}</option>
+{% for r in listed %}<option value="{{r.id}}" data-item="{{r.item}}">{{r.id}} · {{l(items[r.item])}} · {{t('还缺','Gap')}} {{r.result.units-s.quantity(r)}}</option>{% endfor %}
+</select></label>
+<small>{{t('只有本人授权且仍在等待的申请才可定向接续。每期一份，已获满足的月份不再扣款。','Direct support is available for listed, unmet requests. One parcel per period. Fulfilled periods are skipped.')}}</small>
+<div class="pair">
+<label>{{t('捐赠类型','Gift type')}}<select id="gift-item" name="item">{% for k,name in items.items() %}<option value="{{k}}">{{l(name)}}</option>{% endfor %}</select></label>
+<label>{{t('每月数量','Units per month')}}<input type="number" min="1" max="100" step="1" value="1" name="units" required></label>
+</div>
+<label>{{t('捐赠计划','Gift schedule')}}<select name="months">
+<option value="1">{{t('仅本次','Once')}}</option>{% for n in range(2,7) %}<option value="{{n}}">{{t('每月一次，共','Monthly for')}} {{n}} {{t('个月','months')}}</option>{% endfor %}</select></label>
+<div class="hint" id="gift-summary" aria-live="polite"></div>
+{{confirm(t('确认本次模拟到账。选择定期捐赠后，每月模拟到账一次，可随时暂停。不会发生真实扣款。','Record a simulated deposit. Recurring plans post monthly until paused or ended. No actual payment.'))}}
+<div class="actions"><button class="primary">{{t('确认模拟捐赠','Confirm simulated gift')}} →</button><a href="/">{{t('取消','Cancel')}}</a></div>
+</form></section>
+<aside class="card">{{shortfalls()}}</aside></div>
+{% else %}
+<div class="narrow stack">
+<div class="row"><h1>{{t('我的捐赠','My gifts')}}</h1>{{link('/give',t('发起捐赠','Give supplies'),true)}}</div>
+{% for g in gifts %}
+<section class="card stack" id="{{g.id}}"><div class="row"><h2>{{l(items[g.item])}} · {{g.units}} {{t('单位','units')}}</h2>
+<span class="badge">{{t('单次','Once') if g.start==g.until else t('已结束','Ended') if g.until<s.period else t('每月接续','Monthly') if g.running else t('已暂停','Paused')}}</span></div>
+<small>{{g.id}} · {{month(g.start)}} – {{month(g.until)}} · {{g.target or t('公共池','Shared pool')}}</small>
+{% for d in s.deposits.values() if d.gift==g.id %}
+{% set entries=s.deliveries.values()|selectattr('deposit','equalto',d.id)|list %}
+<div class="ledger">
+<strong>{{month(d.period)}} · {{t('已到账','Posted')}} {{d.amount}}</strong>
+<div class="facts numbers">
+{% for key,name in [('ready',t('待签收','Allocated')),('received',t('已签收','Received')),('reserved',t('已备款','Reserved'))] %}<div><small>{{name}}</small><strong>{{entries|selectattr('status','equalto',key)|sum(attribute='amount')}}</strong></div>{% endfor %}
+<div><small>{{t('定向保留','Restricted') if g.target and not d.unrestricted else t('待匹配','Unassigned')}}</small><strong>{{d.left}}</strong></div>
+</div>
+{% for x in entries if x.status!='released' %}<p class="small muted">{{x.id}} · {{month(x.period)}} · {{x.amount}} {{t('份','units')}} · {{t('已签收','Received') if x.status=='received' else t('已备款','Backed') if x.status=='reserved' else t('已分配','Allocated')}}</p>{% endfor %}
+{% if d.unrestricted %}<small>{{t('已依捐赠人授权改作公共捐赠。','Released to the shared pool by donor consent.')}}</small>
+{% elif d.left and g.target %}
+<p class="small">{{t('受助人未领取的物资保留原用途。你可以单独同意将这份退回物资转入公共池。','Unused units stay restricted. You can release this returned unit to the shared pool.')}}</p>
+{% call form('open-to-pool',d.id) %}{{confirm(t('同意将本次退回的份额改作公共捐赠，不更改之后的计划。','Release this returned unit only. Leave the rest of the plan unchanged.'))}}<button class="compact">{{t('转入公共池','Transfer to pool')}}</button>{% endcall %}
+{% endif %}
+</div>
+{% else %}<p>{{t('计划未扣款，等待有效缺口。','No deposit yet. Waiting for a valid gap.')}}</p>{% endfor %}
+{% if g.until>g.start and g.until>=s.period %}
+{% call form('toggle',g.id) %}<input type="hidden" name="running" value="{{g.running|int}}"><button>{{t('暂停定期捐赠','Pause future gifts') if g.running else t('恢复定期捐赠','Resume gifts')}}</button>{% endcall %}
+{% endif %}
+</section>
+{% else %}<div class="empty card">{{t('还没有捐赠记录。','No gifts yet.')}}</div>{% endfor %}
+</div>
+{% endif %}

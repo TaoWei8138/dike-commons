@@ -1,0 +1,147 @@
+{% macro details(r) %}
+<dl class="facts">
+  <div><dt>{{t('申请物资','Requested')}}</dt><dd>{{l(items[r.item])}} · {{r.units}} {{t('份 / 月','per month')}}</dd></div>
+  <div><dt>{{t('申请期限','Requested term')}}</dt><dd>{{r.months}} {{t('个月','months')}}</dd></div>
+  <div><dt>{{t('本期首份','First parcel')}}</dt><dd>{{t('急需','Urgent') if r.urgent else t('可短暂等候','Can wait')}}</dd></div>
+</dl>
+<h3>{{t('困难说明','Statement')}}</h3><p class="prose">{{r.statement}}</p>
+{% if r.evidence %}<h3>{{t('补充说明','Additional statement')}}</h3><p class="prose">{{r.evidence}}</p>{% endif %}
+{% endmacro %}
+{% macro review(r) %}
+{% if r.result %}
+<section class="card stack"><div class="row"><h2>{{t('评审决定','Review decision')}}</h2><span class="badge">{{t('模拟核准','Practice') if r.reviewer=='practice' else t('大模型评审','Model review')}}</span></div>
+  {% if r.result.units %}
+  <p class="large">{{t('每月核准','Approved per month')}} <strong>{{r.result.units}}</strong> {{t('份','units')}} · {{r.result.months}} {{t('个月','months')}}</p>
+  <p>{{t('首份急需','Urgent') if r.result.urgent else t('常规','Regular')}} · {{month(r.start)}} — {{month(r.start+r.result.months-1)}}{% if r.state!='approved' %} · {{l(statuses[r.state])}}{% endif %}</p>
+  {% endif %}
+  <p class="prose">{{ t('演练按申请数量和期限核准，只测试流程，不判断自述真伪。','Practice approves the requested amount and duration. It does not assess truthfulness.') if r.reviewer=='practice' else r.result.reason }}</p>
+  {% if r.state=='approved' %}
+  <div class="facts numbers"><div><small>{{t('本期已分配','Allocated now')}}</small><strong>{{s.quantity(r)}} / {{r.result.units}}</strong></div>
+  <div><small>{{t('本期已签收','Received now')}}</small><strong>{{s.deliveries_for(r)|selectattr('period','equalto',s.period)|selectattr('status','equalto','received')|sum(attribute='amount')}}</strong></div>
+  <div><small>{{t('未来已有备款','Backed future units')}}</small><strong>{{s.deliveries_for(r)|selectattr('status','equalto','reserved')|sum(attribute='amount')}}</strong></div></div>
+  {% if r.result.units>s.quantity(r) %}<p class="hint">{{t('仍在等候物资。新的捐赠到账后会自动匹配，无需重复提交。','Awaiting more supplies. New gifts are matched automatically. No need to apply again.')}}</p>{% endif %}
+  {% endif %}
+</section>
+{% elif r.state in ('queued','reviewing','blocked') %}
+{% if s.live and not r.external_review %}<section class="card stack"><h2>{{t('等待演练评审','Practice review pending')}}</h2><a href="/live">{{t('去处理待审申请','Process pending requests')}} →</a></section>
+{% else %}
+<section class="card stack"><h2>{{l(statuses[r.state])}}</h2>
+<p>{{t('结果会保存在这里并发送至消息中心。暂时无法完成评审不会影响信用。','The decision will appear here and in your inbox. A delay does not affect your standing.')}}</p>
+{% if r.state=='blocked' and me==r.owner and model %}{% call form('retry',r.id,r.version) %}<button>{{t('重新送审','Retry review')}}</button>{% endcall %}{% endif %}</section>
+{% endif %}
+{% endif %}
+{% endmacro %}
+{% if page in ('new','update') %}
+{% set edit=page=='update' %}
+<div class="columns"><section class="card stack">
+<a href="/" class="back">← {{t('我的主页','Home')}}</a>
+<h1>{{t('更新与复核','Update for review') if edit else t('替人申请','Assist a neighbor') if role=='helper' else t('申请帮助','Request aid')}}</h1>
+<p class="muted">{{t('只填写虚构情景。不要写姓名、证件、住址、电话或医疗资料。','Fictional examples only. Omit names, identity documents, addresses, phone numbers and medical data.')}}</p>
+<form class="stack" method="post" action="/action" id="application">
+{{fields('change',r.id,r.version) if edit else fields('submit')}}
+{% if edit %}<input type="hidden" name="item" value="{{r.item}}"><strong>{{l(items[r.item])}} · {{r.id}}</strong>
+{% else %}
+<div class="actions"><button type="button" class="compact" id="sample">{{t('填入虚构案例','Fill with a fictional example')}}</button><small id="sample-note" aria-live="polite">{{t('填入后可修改，不会自动提交。','You can edit it before submission.')}}</small></div>
+<fieldset><legend>{{t('需要哪类物资？','What do you need?')}}</legend><div class="choices">
+{% for k,name in items.items() if k!='cash' %}<label><input type="radio" required name="item" value="{{k}}" {{'checked' if k=='food' else ''}}><span>{{l(name)}}</span></label>{% endfor %}
+</div></fieldset>
+{% endif %}
+<div class="pair">
+<label>{{t('每月需要几份','Units per month')}}<select name="units">{% for n in range(1,4) %}<option value="{{n}}" {{'selected' if edit and n==r.units else ''}}>{{n}} {{t('份','units')}}</option>{% endfor %}</select></label>
+<label>{{t('预计需要多久','For how long?')}}<select name="months">{% for n in range(1,4) %}<option value="{{n}}" {{'selected' if edit and n==r.months else ''}}>{{n}} {{t('个月','months')}}</option>{% endfor %}</select></label>
+</div>
+<label class="check"><input type="checkbox" name="urgent" value="yes" {{'checked' if edit and r.urgent else ''}}>{{t('本期第一份物资急需，无法等候','The first parcel is needed urgently this period')}}</label>
+<label>{{t('困难说明','What happened?')}}<textarea name="statement" required minlength="5" maxlength="1000" rows="4" placeholder="{{t('例如，临时工作中断，家里的食品只够两天，预计下月恢复。','For example, temporary work stopped. We have two days of food left and expect work to resume next month.')}}">{{r.statement if edit else ''}}</textarea></label>
+<label>{{t('补充或更正 · 选填','Details or corrections · Optional')}}<textarea rows="2" name="evidence" maxlength="500" placeholder="{{t('说明已有的帮助或尚不确定的情况。','Mention other help or what is still uncertain.')}}">{{r.evidence if edit else ''}}</textarea></label>
+{% if role=='applicant' %}{{listed_option()}}{% endif %}
+{{review_terms()}}
+{{confirm(t('我已忠实记录本人意愿，愿将交接码交给本人或独立见证人。','I have relayed the request faithfully and will pass the code to the person or an independent witness.') if role=='helper' else t('我确认申请内容和期限，同意提交这份模拟申请。','I confirm these details and the term of this fictional request.'))}}
+<div class="actions"><button class="primary">{{t('生成交接码','Create handover code') if role=='helper' else t('更新并重新评审','Update and review') if edit else t('提交申请','Submit request')}} →</button><a href="/">{{t('取消','Cancel')}}</a></div>
+</form>
+</section><aside class="card stack"><h3>{{t('接下来会发生什么','What happens next')}}</h3><ol>
+{% if role=='helper' %}<li>{{t('先由本人核对，明确同意后才送审。你不可代领物资。','The applicant must consent before review. Helpers cannot collect aid.')}}</li>{% endif %}
+<li>{{t('按月核准数量与期限。可补充材料并重新评审。','The review sets quantity and duration. You can submit corrections.')}}</li>
+<li>{{t('有物资到账时自动分配，核准不保证全额。','Available stock is matched automatically. Full funding is not guaranteed.')}}</li>
+<li>{{t('本人确认签收。需求减少时可更新或暂停。','The applicant confirms receipt. Update or pause as needs change.')}}</li></ol></aside></div>
+{% elif page=='handover' %}
+<section class="card narrow stack">
+<h1>{{t('核对代办申请','Review an assisted request') if role=='applicant' else t('线下见证','In-person assistance')}}</h1>
+<p>{{t('输入代办人给你的交接码，核对内容后再决定是否提交。已有私人查询码时，可以直接接管申请。','Use the helper’s code to review the request before deciding. A private receipt code can link an existing case.') if role=='applicant' else t('用交接码回读并见证本人授权，或用本人出示的私人查询码查看进度、确认线下签收。','Use a handover code to read back and witness consent, or a private code to check status and record receipt.')}}</p>
+<form method="post" action="/action" class="stack">{{fields('inspect')}}<label>{{t('交接码或私人查询码','Handover or private code')}}<input required name="code" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="primary">{{t('核对内容','Review details')}} →</button></form></section>
+{% elif page=='inspect' %}
+<section class="narrow stack">
+<div class="card stack"><div class="row"><h2>{{r.id}}</h2>{{state(r)}}</div>{{details(r)}}</div>
+{% if r.witness %}{{review(r)}}{% endif %}
+{% if r.state=='consent' or role=='applicant' %}
+<div class="card stack"><form method="post" action="/action" class="stack">{{fields('accept')}}<input type="hidden" name="code" value="{{code}}">
+{% if not r.witness %}{{listed_option()}}{% endif %}
+{{review_terms()}}
+{{confirm(t('我已向本人逐项回读，并见证本人明确同意以上内容。','I read every detail to the applicant and witnessed explicit consent.') if role=='witness' else t('我就是申请人，已核对内容并同意授权。','This is my request. I confirm these details and give consent.'))}}
+<button class="primary">{{t('接管申请','Link to my account') if r.witness else t('确认并送审','Confirm and submit')}}</button>
+</form>
+{% if role=='applicant' and not r.witness %}{% call form('decline') %}<input type="hidden" name="code" value="{{code}}"><button class="danger">{{t('不同意，取消申请','Decline and cancel')}}</button>{% endcall %}{% endif %}
+</div>
+{% elif s.pending(r) %}
+<form method="post" action="/action" class="card stack">{{fields('receive-offline',r.id,r.version)}}<input type="hidden" name="code" value="{{code}}">
+{% for x in s.pending(r) %}<small>{{month(x.period)}} · {{x.id}} · {{x.amount}} {{t('份','units')}}</small>{% endfor %}
+{{confirm(t('本人已到场并确认收到上述全部待签收模拟物资。','The applicant is present and has confirmed receipt of all pending simulated parcels.'))}}<button class="primary">{{t('记录线下签收','Record receipt')}}</button></form>
+{% endif %}
+{% if r.witness and role=='witness' %}
+<section class="card stack"><h3>{{t('由本人决定','At the applicant’s request')}}</h3>
+{% if r.state in ('paused','ended','blocked','check') and not s.pending(r) %}
+<form method="post" action="/action" class="stack">{{fields('resume-offline',r.id,r.version)}}<input type="hidden" name="code" value="{{code}}">
+<label>{{t('本人补充或更正','Applicant’s clarification')}}{{t('（必填）',' (required)') if r.state=='check' else ''}}<textarea name="evidence" rows="3" maxlength="500" {% if r.state=='check' %}required minlength="5"{% endif %}></textarea></label>
+<small>{{t('新说明会替换此前的补充说明，请将仍有效的信息一并写入。','A new note replaces the previous additional statement. Include any details that still apply.')}}</small>
+{{review_terms()}}{{confirm(t('我已回读申请和补充说明，本人确认内容并重新授权原数量和期限。','I read back the request and any corrections. The applicant confirms the details and renews consent to the same quantity and term.'))}}
+<button>{{t('重新送审','Resubmit confirmed request')}}</button></form>
+{% endif %}
+{% if r.state not in ('ended','withdrawn','paused') or s.pending(r) %}
+<form method="post" action="/action">{{fields('pause-offline',r.id,r.version)}}<input type="hidden" name="code" value="{{code}}">
+{{confirm(t('本人在场并要求暂停，已知悉未签收物资和未来备款将释放。','The applicant is present and asks to pause and release unreceived and reserved units.'))}}
+<button>{{t('记录线下暂停','Record pause')}}</button></form>
+{% endif %}
+{% if not r.thanked %}
+<form method="post" action="/action">{{fields('thank-offline',r.id,r.version)}}<input type="hidden" name="code" value="{{code}}">
+{{confirm(t('本人自愿感谢代办人忠实转述。','The applicant wishes to thank the helper for an accurate relay.'))}}
+<button>{{t('私下转达感谢','Send private thanks')}}</button></form>
+{% endif %}</section>
+{% endif %}
+<a href="/">{{t('返回主页','Back home')}}</a></section>
+{% else %}
+<div class="columns"><div class="stack">
+<section class="card stack"><a href="/" class="back">← {{t('我的主页','Home')}}</a>
+<div class="row"><h1>{{l(items[r.item])}} · {{t('申请详情','Request')}}</h1>{{state(r)}}</div>
+<small>{{r.id}} · {{month(r.start)}}</small>
+{% if r.owner==me or r.state=='consent' %}{{details(r)}}{% else %}<p>{{t('本人已接手后，代办人只能查看办理状态。','After handover the helper can see progress only.')}}</p>{% endif %}
+{% if r.state=='consent' and me==r.helper %}
+<p>{{t('尚未送审。如交接码丢失可重新生成，原码立即失效。','Not yet submitted. A new code invalidates the previous one.')}}</p>
+{% call form('renew-code',r.id,r.version) %}<button>{{t('重新生成交接码','Replace code')}}</button>{% endcall %}
+{% endif %}</section>
+{% if me==r.owner %}
+{{review(r)}}
+{% if r.helper %}
+<section class="card stack"><h3>{{t('感谢代办人','Thank your helper')}}</h3>
+{% if r.thanked %}<p>{{t('感谢已私下送达。','Your private thanks were sent.')}}</p>{% else %}
+<p>{{t('如果代办人如实转达了你的情况，可以私下向对方致谢。完全自愿，不影响审批、顺位或票权。','If the helper represented your situation faithfully, you can thank them privately. This is optional and cannot affect decisions, priority or votes.')}}</p>
+{% call form('thank',r.id) %}<button>{{t('发送感谢','Send thanks')}}</button>{% endcall %}
+{% endif %}</section>
+{% endif %}
+{% if s.pending(r) %}
+<form method="post" action="/action" class="card stack">{{fields('receive',r.id,r.version)}}<h2>{{t('待签收','Pending receipt')}} · {{s.pending(r)|sum(attribute='amount')}} {{t('份','units')}}</h2>
+{% for x in s.pending(r) %}<small>{{month(x.period)}} · {{x.id}} · {{x.amount}} {{t('份','units')}}</small>{% endfor %}
+{{confirm(t('我已收到以上全部模拟物资。','I have received all listed simulated parcels.'))}}
+<button class="primary">{{t('确认签收','Confirm receipt')}}</button></form>
+{% endif %}
+{% if r.state not in ('withdrawn','consent') %}
+<section class="card stack"><h3>{{t('需要调整吗？','Need a change?')}}</h3>
+<p>{{t('主动暂停不会影响信用。已签收记录保留，尚未领取和预留的物资将释放。','Pausing carries no penalty. Confirmed receipts remain. Open and future allocations will be released.')}}</p>
+<div class="actions">
+{% if r.state in ('approved','paused','ended','check','blocked') and not s.pending(r) and not s.deliveries_for(r)|selectattr('status','equalto','reserved')|list %}{{link('/update/'+r.id,t('更新或重新申请','Update or renew'))}}{% endif %}
+{% if r.state not in ('paused','ended') or s.pending(r) %}{% call form('pause',r.id,r.version,t('确认暂停并释放尚未签收和预留的份额？','Pause and release all pending and reserved units?')) %}<button>{{t('暂停资助','Pause support')}}</button>{% endcall %}{% endif %}
+{% if r.state!='ended' %}{% call form('withdraw',r.id,r.version,t('确认永久撤回这份申请？尚未签收与预留份额都会释放。','Withdraw permanently and release outstanding units?')) %}<button class="danger">{{t('撤回申请','Withdraw')}}</button>{% endcall %}{% endif %}
+</div></section>
+{% endif %}
+{% elif r.state=='consent' %}{% call form('withdraw',r.id,r.version) %}<button class="danger">{{t('取消代办','Cancel handover')}}</button>{% endcall %}{% endif %}
+</div><aside class="card"><h2>{{t('办理记录','Activity')}}</h2>
+{% for n in r.events|reverse %}<div class="notice"><span class="dot"></span><div><p>{{l(n.text)}}</p><small><time datetime="{{n.at}}">{{n.at[:10]}}</time></small></div></div>{% endfor %}</aside></div>
+{% endif %}

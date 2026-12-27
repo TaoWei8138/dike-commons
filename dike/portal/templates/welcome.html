@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="mast welcome"><div class="width row">{{brand()}}<div class="actions"><a href="/manage" class="small">{{t('管理后台','Manager')}}</a>{{lang()}}</div></div></header>
+<main class="width entry">
+  <article class="poster">
+    <div class="intro">
+      <span class="label"><b class="dot"></b> {{ t('共同救助社区','Mutual aid community') }}</span>
+      <h1>{{ t('每一份帮助，','Offer support.') }}<br>{{ t('都有回音。','See it arrive.') }}</h1>
+      <p>{{t('你可以申请帮助、替人转达或捐出物资。社区共同定规则，启用大模型后由它评审申请。每笔捐赠都能跟进到签收。','Ask for help, assist a neighbor or give supplies. Members shape the rules. An optional language model reviews requests. Follow gifts through to receipt.')}}</p>
+    </div>
+    <img src="/assets/commons.svg" alt="">
+  </article>
+  <section class="entry-form">
+    <div class="tabs" role="group" aria-label="{{t('账号入口','Account access')}}">
+      <button type="button" data-tab="login" aria-pressed="true">{{t('登录','Sign in')}}</button>
+      <button type="button" data-tab="register" aria-pressed="false">{{t('注册账号','Register')}}</button>
+    </div>
+    {% for signup in (false,true) %}
+    <form method="post" action="/action" class="stack" id="{{'register' if signup else 'login'}}" {% if signup %}hidden{% endif %}>
+      {{fields('register' if signup else 'login')}}
+      <label>{{t('账号名','Handle')}}<input required type="text" maxlength="32" minlength="3" name="login" autocomplete="username" placeholder="{{t('使用昵称，无需真实姓名','Choose a nickname')}}"></label>
+      <label>{{t('密码','Password')}}<input required type="password" name="password" minlength="8" maxlength="128" autocomplete="{{'new-password' if signup else 'current-password'}}" placeholder="{{t('至少 8 个字符','At least 8 characters')}}"></label>
+      {% if signup %}
+      <label>{{t('我以这个身份加入','Join as')}}<select name="role" required>{% for id,name in roles.items() %}<option value="{{id}}">{{l(name)}}</option>{% endfor %}</select></label>
+      <small>{{t('注册账号进入同一个本机组织。身份决定你能办理的事项。','Registered accounts share one local organization. Your role determines your permissions.')}}</small>
+      {% endif %}
+      <button class="primary full">{{ t('创建账号并进入','Create account') if signup else t('登录我的账号','Sign in') }} <span>→</span></button>
+    </form>
+    {% endfor %}
+    <div class="divider">{{t('或者','or')}}</div>
+    <form method="post" action="/action">{{fields('open-run')}}<button class="primary full">{{t('运行一个慈善组织','Run an aid organization')}} →</button></form>
+    <p class="muted small">{{t('进入后自动运行。随时申请、捐赠、暂停或追查每一笔分配。','Starts automatically. Apply, give, pause or inspect any allocation as it happens.')}}</p><br>
+    <form method="post" action="/action">{{fields('demo')}}<button class="outline full">{{t('免注册体验四种身份','Try all four roles')}}</button></form>
+    <p class="muted small">{{t('进入独立体验空间，可切换身份，走完申报到签收的全过程。退出后无法返回该空间。','A private practice space with role switching. Signing out ends access to this space.')}}</p>
+    <a href="/manage/cases" class="case-door">{{t('查看 14 个案例的评审和分配','Explore 14 case decisions')}} <span>→</span></a>
+  </section>
+</main>
+<footer class="width foot">{{ t('本机试用 · 仅限虚构资料和模拟捐赠 · 不收款，不进行真实配送','Local pilot · Fictional information and simulated gifts only · No payments or physical shipments') }} · {{ t('注册区已启用大模型评审','Model mode for registered accounts') if model else t('当前为流程演练，大模型未启用','Practice mode, model off') }}</footer>
+{% endblock %}

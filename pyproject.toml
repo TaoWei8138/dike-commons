@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dike-commons"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run a local multi-role aid community and test LLM-assisted reviews and allocation rules with fictional data."
 readme = "README.md"
 license = {file = "LICENSE"}

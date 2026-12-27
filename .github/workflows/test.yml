@@ -18,3 +18,47 @@ jobs:
       - name: Run the installed command outside the checkout
         working-directory: ${{ runner.temp }}
         run: dike-commons --scenario winter --days 3 --out smoke
+      - name: Package the tested release
+        if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0'
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          test "v$(python -c 'import dike; print(dike.__version__)')" = "$tag"
+          mkdir dist
+          git archive --format=zip --prefix=dike-commons/ -o "dist/Dike-Commons-$tag.zip" HEAD
+          git archive --format=zip -o "dist/Dike-Commons-demo-$tag.zip" HEAD:docs
+          zip -q "dist/Dike-Commons-demo-$tag.zip" LICENSE
+          python -m pip wheel --no-deps . --wheel-dir dist
+          test -f "dist/dike_commons-$version-py3-none-any.whl"
+          awk -v version="$version" '/^## / {show=($2==version); next} show' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          (cd dist && sha256sum *.zip *.whl > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0'
+        with:
+          name: release-files
+          retention-days: 1
+          path: |
+            dist/
+            release-notes.md
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.2.0'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Verify assets and publish the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.whl dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Dike Commons $GITHUB_REF_NAME · LLM reviews and a live aid village" \
+            --notes-file release-notes.md

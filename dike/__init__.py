@@ -1,6 +1,6 @@
 """Dike Commons, a simulation of community-governed aid allocation."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .allocation import DeliveryReview, Finding, Intake, Kit, Need, Point
 from .council import Council, Draft

@@ -2,6 +2,8 @@
 
 Every day has two decisions. What is feasible with today's resources? Among feasible plans, whose needs take priority? A third question belongs to participants. When should they change how the second decision is made?
 
+The public v0.1.0 engine provides the rule-based baseline described here. The project's LLM allocation design calls for the model to produce a daily plan from the same verified inputs. The engine would validate eligibility, stock, budget and the adopted rules before any execution. Running both with identical incoming events would let contributors see which households benefit or wait longer.
+
 ## One simulated day
 
 1. [Generate events](dike/scenarios.py). A seed, scenario, day and event source determine the external stream. A policy change does not reroll incoming cases, gifts or market quotes. Balances, waiting times and the orders exposed to risk can diverge.

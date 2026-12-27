@@ -2,11 +2,15 @@
 
 [简体中文](README.zh-CN.md) · [How the rules work](MECHANISM.md) · [Propose a rule](CONTRIBUTING.md) · [MIT](LICENSE)
 
-**A family needs warm clothing and food, in that order. Only food is available. If the family agrees, should it get the food today?**
+**A project for large language model (LLM)-driven aid allocation under rules communities can change.**
 
-Dike Commons is a simulation for people who want a say in how aid is distributed. Households, donors, delivery teams and observers can have different ideas of fairness. The aim is to let people propose a rule, examine who would wait longer, challenge the evidence and revise the rule together. Once a rule takes effect, the engine applies it without a dispatcher choosing individual recipients.
+Households, donors, delivery teams and observers can propose, test and revise the allocation rules. The allocation design gives the LLM a concrete job: read verified needs, stock, donations and budget, then propose who should receive what and when. The engine checks the plan against the adopted rules and resource limits before execution.
 
-## Start with one decision
+**Beta status.** The public v0.1.0 release runs the rule-based baseline, with scripted votes and synthetic data. LLM-generated allocation plans are the next capability to integrate.
+
+## Try the baseline
+
+A family asks for warm clothing and food, in that order. Only food is in stock. If they agree, should they receive the food today?
 
 Download and extract the demo ZIP, then open **`index.html`** in a browser. In the source ZIP, open **[docs/index.html](docs/index.html)**. No account, server or Python required. On GitHub the HTML links open source files.
 
@@ -68,7 +72,7 @@ Choose a new or empty output directory. The full experiment can take several min
 | `winter` | Households need clothing and care kits while food and water arrive. |
 | `gap` | Cash donations pause on days 7–14. Delivery and audits still cost money. |
 
-## What the first release can tell us
+## What the rule-based baseline can tell us
 
 The engine models proposals, group votes, trials, confirmation and rollback. The example members and ballots are scripted. Changing `--weights` fixes one policy for the whole run. The website shows saved results and helps draft proposals. It does not collect votes or accept donations.
 

@@ -216,7 +216,7 @@ class Council(BaseModel):
             weights[key] += 1
         current = self.active.policy
         priorities = Priorities(**weights, wait_half=current.priorities.wait_half)
-        policy = Rulebook(priorities=priorities, audit_floor=current.audit_floor, procedure=current.procedure)
+        policy = current.model_copy(update={"priorities": priorities})
         existing = next((p for p in self.candidates if p.policy == policy), None)
         if policy == current or existing:
             self._log("same_as_existing", proposal=existing.id if existing else None)

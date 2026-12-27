@@ -6,10 +6,12 @@ from .allocation import DeliveryReview, Finding, Intake, Kit, Need, Point
 from .council import Council, Draft
 from .incentives import Rules
 from .office import Commons, advance
-from .policy import Priorities, Procedure, Rulebook
+from .policy import CarePolicy, ContinuityPolicy, Priorities, Procedure, Rulebook
 from .rounds import EvidenceChannel, Inspection, Receipt
 
 __all__ = [
+    "CarePolicy",
+    "ContinuityPolicy",
     "Commons",
     "Council",
     "DeliveryReview",

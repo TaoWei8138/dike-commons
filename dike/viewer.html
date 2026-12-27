@@ -338,7 +338,8 @@ window.dikeSeries = function(root, {api, archive, versions=[], proposals=[], dra
   const scenarios={community:'Everyday needs',flood:'Flood relief',winter:'Cold snap',gap:'Cash shortfall'};
   const names={Food:'Food',Water:'Water',Medicine:'Care kit',Clothing:'Warm clothing'};
   const decisions={needs_evidence:'Verification pending',priority:'Lower priority',out_of_range:'Outside service area',no_stock:'No suitable stock',
-    no_match:'No match',budget:'Insufficient funds',capacity:'Funding or audit limit',no_safe_contract:'No feasible contract'};
+    no_match:'No match',budget:'Insufficient funds',capacity:'Funding or audit limit',no_safe_contract:'No feasible contract',
+    model_deferred:'Deferred by the model'};
   const checks={checked:'Audit passed',receipted:'Both receipts',failed_check:'Audit failed',missing_check:'Audit missing',no_receipt:'Incomplete receipts'};
   const tabs={deliver:'Daily allocations',donate:'Donations & purchases',family:'Households',warehouse:'Inventory & gaps',compare:'Compare rules'};
   const modes={goods:'Goods',money:'Cash',backlog:'Cases'};
@@ -453,7 +454,9 @@ window.dikeSeries = function(root, {api, archive, versions=[], proposals=[], dra
       compare=offline?archive[current].compare:null;
       inspectId=null;
       const c=report.config;
-      q('lead').textContent=report.description;
+      const ai=report.llm;
+      q('lead').textContent=report.description+(ai?' LLM requests '+ai.calls+' · Accepted plans '+ai.accepted+
+        ' · Changed plans '+ai.changed+' · Household replacements '+ai.replaced+' · Score gap limit '+ai.max_score_gap+'.':'');
       q('range').max=c.days;
       q('info').textContent='Synthetic cases · Seed '+c.seed+' · '+(c.policy?(offline?'Fixed policy':books.get(book).title):'Two simulated votes')+
         ' · Cash '+c.cash_pct+'% · goods '+c.goods_pct+'% · '+(c.allow_buy?'Purchases enabled':'Donations only')+' · '+(c.flexible?'Flexible order':'List order');
@@ -536,13 +539,31 @@ window.dikeSeries = function(root, {api, archive, versions=[], proposals=[], dra
     const note=d.notice||(d.lost?'Missed deliveries '+d.lost+' to review tomorrow':d.extra_for_next!=null?
       'To dispatch 1 more unit, add at least '+money(d.extra_for_next)+' (after replanning)':d.expired.length?'Expired today '+d.expired.length+'':'Accounts reconciled');
     q('account').innerHTML='<div class="between"><h2>Day '+day+' · Daily ledger</h2>'+pill(badge)+'</div>'+
-      '<div class="sf-notice">'+esc(note)+'</div><div class="sf-twin"><div><h3>Cash · credits</h3>'+
+      allocationNote(d)+'<div class="sf-notice">'+esc(note)+'</div><div class="sf-twin"><div><h3>Cash · credits</h3>'+
       row('Opening',fmt(d.opening_cash))+row('Donated','+'+fmt(d.cash))+row('Purchases','−'+fmt(d.purchase_cost))+
       row('Delivery','−'+fmt(d.fees))+row('Audits','−'+fmt(d.audit_spend))+row('Balance',fmt(d.closing_cash))+
       '</div><div><h3>Goods · units</h3>'+row('Opening',d.opening_stock)+row('Donated','+'+d.goods)+row('Purchased','+'+d.purchases.length)+
       row('Sent','−'+d.issued)+row('Expired','−'+d.expired.length)+row('Closing',sum(d.stock))+'</div></div>'+
       '<p class="dim">Sent '+d.issued+' · Delivered '+d.received+' · Credited '+d.credited+'.</p>'+
       (offline?'':btn('add','＋ Add a donation'));
+  }
+  function allocationNote(d){
+    const decision=d.allocation;
+    if(!decision)return '';
+    const labels={governance_review:'Rule trial or observation window',no_dispatch:'No feasible dispatch',
+      call_limit:'Request limit reached',provider_paused:'API paused after an error',
+      connection_failed:'Connection failed',invalid_response:'Invalid response',
+      dispatch_count:'Dispatch count changed',duplicate_assignment:'Duplicate household or kit',
+      ineligible_match:'Ineligible assignment',urgent_coverage:'Fewer urgent households served',
+      priority_gap:'Priority gap exceeded',purchase_budget:'Purchase budget exceeded'};
+    const source=decision.source==='llm'?(decision.changed?'LLM · Revised plan':'LLM · Kept reference plan'):
+      'Rules · '+(labels[decision.reason]||decision.reason);
+    const changes=d.households.filter(h=>(decision.reference[h.household]||null)!==h.kit);
+    return '<div class="sf-notice"><strong>'+esc(source)+'</strong>'+
+      (decision.explanation?'<p>'+esc(decision.explanation)+'</p>':'')+
+      (changes.length?table(['Household','Rule plan','Executed'],changes.map(h=>
+        [esc(h.household),esc(decision.reference[h.household]||'—'),esc(h.kit||'—')]))+
+        '<p>Purchases · Rule plan '+money(decision.reference_cost)+' · Executed '+money(d.purchase_cost)+'</p>':'')+'</div>';
   }
   const linkCase=id=>btn('case',report.cases[id].household,id,'link');
   const linkKit=id=>btn('kit',id,id,'link');
@@ -622,10 +643,11 @@ window.dikeSeries = function(root, {api, archive, versions=[], proposals=[], dra
   function contrast(){
     const averages=offline&&archive[current].sensitivity;
     const giving=offline&&archive[current].giving;
-    const equalValue=report.days.length>=8&&!extras.length?
+    const equalValue=!report.llm&&report.days.length>=8&&!extras.length?
       'On day 8 food cost '+money(report.days[7].prices.Food.price)+', used to value 10 food units. Purchase limits still apply. The extra 500 credits are a separate scenario.':'';
     return '<h3>Same external events · Full '+report.days.length+' days</h3>'+
-      '<p class="dim">Each row changes one setting. Households, emergencies and market prices stay the same. Stocks, waiting times and balances evolve independently. Totals cover the full run.</p>'+
+      (report.llm?'<p class="dim">Both runs start from the same external events. The model run includes days when rules took over. Each daily reference uses that day’s actual opening balances. The independent control below follows rules throughout.</p>':
+      '<p class="dim">Each row changes one setting. Households, emergencies and market prices stay the same. Stocks, waiting times and balances evolve independently. Totals cover the full run.</p>')+
       (compare?table(['Scenario','Delivered','Completed','Households reached','Expired','Outstanding','Cash in','Goods in','Purchased','Balance',...(offline?[]:['Action'])],compare.map((a,i)=>{
         const s=a.summary;
         return [esc(a.label),s.received,s.completed,s.families_served,s.expired,s.unmet,money(s.cash),s.goods,s.bought,money(s.balance),
@@ -647,7 +669,8 @@ window.dikeSeries = function(root, {api, archive, versions=[], proposals=[], dra
     const c=report.config;
     return '<p>All households, donors, prices and funds are simulated. Each day the organization reviews demand, records donations, buys supplies, dispatches items, checks receipts and balances the books. In this model, 1 service credit equals 1 simulated currency unit. No household receives cash.</p>'+
       '<p>Each household can receive one unit per day. '+(c.flexible?'We assume households consent to accepting any verified item on the same open list. ':'With list order, a missing first item can delay the rest of the list. ')+
-      'The system maximizes affordable dispatches for the day, applies community priorities, then minimizes purchase costs. The same seed reproduces the external events. </p>'+
+      (report.llm?'The model can change eligible assignments within the score gap, urgent coverage and spending limits. Rules apply on review days and whenever a proposal fails. ':'The system maximizes affordable dispatches for the day, applies community priorities, then minimizes purchase costs. ')+
+      'The same seed reproduces the external events. </p>'+
       '<p>A missed delivery gets two independent reviews the next day. Eligible households regain their waiting time. Actual deliveries are known to the simulator. Receipts and audits determine what the organization credits. </p>'+
       '<p>'+(c.policy?'One policy applies throughout. ':'The replay uses two rounds of scripted votes. A change needs trial evidence and must pass the safeguards. ')+'No votes or changes are submitted.</p>'+
       table(['Rule','First day','Urgent','Waiting','Hardship','Lottery','Wait half-weight (days)'],report.versions.map(v=>{

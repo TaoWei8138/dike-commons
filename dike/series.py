@@ -8,7 +8,9 @@ from dataclasses import dataclass, field
 from .allocation import DeliveryReview, Finding, Intake, Need, verify
 from .council import Council, Version
 from .demo import SimulatedEvidence, demo_seats, rehearse_votes, seed_discussion
+from .delegation import choose_dispatch
 from .incentives import Rules
+from .llm import Planner
 from .market import procure
 from .office import Commons, advance
 from .policy import Rulebook
@@ -105,7 +107,11 @@ def _categories(seq):
 
 
 class Process:
-    def __init__(self, cfg: RunConfig):
+    def __init__(self, cfg: RunConfig, *, planner: Planner | None = None, max_score_gap: int = 0):
+        if not 0 <= max_score_gap <= 100:
+            raise ValueError("Score gap must be between 0 and 100")
+        self.planner = planner
+        self.max_score_gap = max_score_gap
         self.config = cfg
         council = Council(seats=demo_seats())
         if cfg.policy is None:
@@ -138,14 +144,33 @@ class Process:
             rehearse_votes(council)
         lottery = sorted(verify(donated)[0])
         cfg.random(t, "draw").shuffle(lottery)
+        market = day.offers if cfg.allow_buy else ()
         batch, choice = procure(
             before,
             donated,
-            day.offers if cfg.allow_buy else (),
+            market,
             self.state.rules,
             lottery,
             council.active.policy,
         )
+        delegation = decision = None
+        if self.planner is not None:
+            details = {
+                h: {"cause": heads[h].case.cause, "units_left": len(heads[h].remaining)} for h in lottery
+            }
+            batch, delegation, decision = choose_dispatch(
+                self.planner,
+                before,
+                donated,
+                market,
+                self.state.rules,
+                lottery,
+                council.active.policy,
+                batch,
+                details,
+                self.max_score_gap,
+                council.phase == "trial" or council.probation_baseline() is not None,
+            )
         # 欺诈/漏收是额外的压力情景。名单只交给模拟现场，决策器不能事前读取。
         risk = 5 if cfg.scenario == "flood" and 5 <= t <= 9 else 2
         diverted = tuple(
@@ -156,13 +181,22 @@ class Process:
         channel = SimulatedEvidence(
             self.state.rules, cfg.random(t, "evidence").getrandbits(64), diverted=diverted
         )
-        state, result = advance(self.state, batch, channel, rehearsal_rng=cfg.random(t, "draw"))
+        state, result = advance(
+            self.state, batch, channel, rehearsal_rng=cfg.random(t, "draw"), delegation=delegation
+        )
         plan = result.plan
         after = state.balance
+        purchases = choice.buy
+        if delegation:
+            purchases = tuple(k.id for k in batch.arrivals if k.purchase_price)
+            if {o.household: o.kit for o in plan.orders} != {
+                o.household: o.kit for o in delegation.proposal.orders
+            }:
+                raise ArithmeticError("Dispatch differs from validated model choices")
         if (
-            tuple(a.household for a in plan.orders) != choice.households
+            (not delegation and tuple(a.household for a in plan.orders) != choice.households)
             or plan.contract != choice.terms
-            or not set(choice.buy) <= {a.kit for a in plan.orders}
+            or not set(purchases) <= {a.kit for a in plan.orders}
         ):
             raise ArithmeticError("Procurement and the independently verified dispatch disagree")
         sources = {i: g for g in day.donations for i in g["kits"]}
@@ -281,7 +315,7 @@ class Process:
             "reserve": plan.contract.reserve if plan.contract else 0,
             "released": result.released,
             "goods": len(day.goods),
-            "purchases": list(choice.buy),
+            "purchases": list(purchases),
             "prices": quotes,
             "opening_stock": len(before.stock),
             "stock": _categories(k.category for k in after.stock),
@@ -301,10 +335,12 @@ class Process:
             "households": applicants,
             "draw": lottery,
         }
+        if decision:
+            row["allocation"] = decision
         if not (
             row["opening_cash"] + row["cash"]
             == row["purchase_cost"] + row["fees"] + row["audit_spend"] + after.available
-            and row["opening_stock"] + row["goods"] + len(choice.buy)
+            and row["opening_stock"] + row["goods"] + len(purchases)
             == len(after.stock) + row["issued"] + len(result.expired)
             and self.requested == self.received + sum(remaining.values())
             and len(self.cases) == len(self.pending) + self.completed
@@ -354,7 +390,7 @@ class Process:
             "cash_constrained_days": sum(d["extra_for_next"] is not None for d in self.rows),
             "max_age": max((d["max_age"] for d in self.rows), default=0),
         }
-        return {
+        report = {
             "model": "dike-continuous-1",
             "config": self.config.model_dump(),
             "title": SCENARIOS[self.config.scenario][0],
@@ -366,10 +402,21 @@ class Process:
             "versions": [v.model_dump() for v in c.versions],
             "events": [e.model_dump() for e in c.events if e.outcome != "no_proposal"],
         }
+        if self.planner is not None:
+            decisions = [day["allocation"] for day in self.rows]
+            report["llm"] = {
+                "max_score_gap": self.max_score_gap,
+                "calls": self.planner.calls,
+                "accepted": sum(d["source"] == "llm" for d in decisions),
+                "changed": sum(bool(d.get("changed")) for d in decisions),
+                "replaced": sum(d.get("replaced", 0) for d in decisions),
+                "days_by_reason": dict(Counter(d["reason"] for d in decisions)),
+            }
+        return report
 
 
-def run_series(cfg: RunConfig) -> dict:
-    process = Process(cfg)
+def run_series(cfg: RunConfig, *, planner: Planner | None = None, max_score_gap: int = 0) -> dict:
+    process = Process(cfg, planner=planner, max_score_gap=max_score_gap)
     for day in calendar(cfg):
         process.step(day)
     return process.report()

@@ -1,0 +1,10 @@
+# Private Dike Commons API settings. Keep this file on your machine.
+# 请只在本地填写，使用支持 Chat Completions 的服务。
+# 使用其他服务时请同时修改 base_url 和 model，确认域名属于你的服务商。
+base_url = "https://api.openai.com/v1"
+model = ""
+api_key = ""
+
+# 每次启动的请求上限。申请评审每批一次，可续跑。配送模拟每个可派单日至多一次。
+max_calls = 1
+timeout_seconds = 60

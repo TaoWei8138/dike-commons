@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Dike Commons · 救助申请盲评</title>
+<style>
+:root{--ink:#123d37;--muted:#526a65;--line:#d9e2dc;--accent:#a04318;--teal:#086855;--pale:#e6f3ed;--paper:#f6f7f3;font:16px/1.6 system-ui,"PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+main,nav{width:min(1140px,93%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+nav{padding:15px 0;font-size:14px}
+nav b{font: bold 25px Georgia,serif}
+a{color:var(--teal);text-underline-offset:4px}
+h1{font-size:clamp(26px,4vw,42px);letter-spacing:-1px;line-height:1.25}
+h2{font-size:21px}
+h3{font-size:16px}
+.intro{padding:34px 0 20px}
+.intro p{max-width:56em;margin-top:12px}
+section,article{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+article{padding:17px}
+article b{font:600 clamp(26px,3vw,36px)/1.4 system-ui;display:block;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+article span,.muted,small,footer{font-size:14px;color:var(--muted)}
+.warn{color:var(--accent)}
+.muted{margin:8px 0}
+.tablebox{overflow-x:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+td,th{padding:10px 12px;border-bottom:1px solid #e8eeea}
+th:first-child,td:first-child{text-align:left}
+th:first-child,td:first-child{position:sticky;left:0;background:white;min-width:5.5em;white-space:normal}
+.focus td:first-child{background:var(--pale)}
+@media(max-width:800px){#results td:first-child{max-width:8em}}
+th{color:var(--muted);font-weight:550}
+tr.focus{background:var(--pale);font-weight:600}
+input,select,button{font:inherit;color:inherit;border:1px solid #c6d7ce;border-radius:8px;padding:7px 11px;background:white;max-width:100%;font-size:14px}
+button,select,summary{cursor:pointer}
+button[aria-pressed="true"]{color:white;background:var(--teal);border-color:var(--teal)}
+:focus-visible{outline:3px solid #d18139;outline-offset:2px}
+summary{font-weight:600;padding:11px 0}
+details{border-top:1px solid var(--line)}
+details p{font-size:14px;margin:7px 0;overflow-wrap:anywhere}
+.band{background:var(--pale);padding:14px;border-radius:9px;margin:10px 0}
+.band p{margin:5px 0}
+.bars{display:flex;height:7px;border-radius:5px;overflow:hidden;min-width:80px;background:#e7ede9}
+.bars i{background:var(--teal)}
+.bars em{background:#d88551}
+#filters{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0}
+#filters input{width:10em}
+#cases summary{display:grid;align-items:center;grid-template-columns:70px 1fr 1.3fr 1fr 1fr 1.4fr;font-size:14px;gap:8px}
+#cases summary>span:first-child:before{content:'＋';margin-right:3px}
+#cases details[open] summary>span:first-child:before{content:'−'}
+#cases details[open]{padding-bottom:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+footer{margin-bottom:42px;overflow-wrap:anywhere}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}article{padding:12px;margin:0}.split{grid-template-columns:1fr;gap:4px}section{padding:14px}#cases summary{grid-template-columns:74px 1fr 1fr;gap:5px}nav{gap:8px}nav b{font-size:20px}.intro{padding:22px 0 15px}article span{font-size:12px}td,th{padding:8px}}
+</style>
+</head>
+<body>
+<header><nav><b>Dike Commons</b><span>虚构案例 · 离线回放</span><span><a href="supply_trials.csv" download>配送 CSV</a>　<a href="report.json" download>评审 JSON</a></span></nav></header>
+<main>
+<div class="intro"><h1>申请了多少，真正缺多少？</h1><p id="caption"></p></div>
+<div class="grid" id="kpis"></div>
+<section>
+<div class="row"><h2>从申请到核准</h2><small id="reviewer"></small></div>
+<div class="tablebox" id="awards"></div>
+<p class="muted">补证中的个案按暂缓计算，未列入正确裁定。超批、少批按家庭分别计算，不能相互抵消。零缺口表示本期同类物资已经够用，动机未知。</p>
+</section>
+<section>
+<div class="row"><h2>把决定放进连续配送</h2><div><button id="avg" aria-pressed="true">均值</button> <button id="single" aria-pressed="false">首组明细</button></div></div>
+<p class="muted" id="flow"></p>
+<div class="tablebox" id="results"></div>
+<p id="insight" class="band"></p>
+<details><summary>不同方案如何分配？</summary>
+<p>照单批准按申请数量和自报需求日期入队。走访规则按今天现场看到的可用份数从人数中扣除，上限为申请量，无当日走访时照单批准。同批复核扣减额外使用与评审员相同的回访资料，有数量记录就重新计算，保留自报日期。</p>
+<p>模型决定核准量和紧急程度。所有减量、暂缓、未批申请以及预抽样的部分全批申请在次日接受复核。已送达的物资不追回；后续只发修订后的剩余量。主实验假设回访费用另有经费，另设每案 5 点从捐款中支付的情景，余额不足时推迟回访。</p>
+<p>每户每天最多一份。默认先尽可能多地配送，再优先最早需要、已领较少、较早申请的家庭。紧急首份方案先保障申请当天即需救助的可行首单，再分配其他物资。两种排序都按评审时可见的判断执行。采购、配送、审计同用捐赠资金。假设发出的物资全部到达。</p>
+<p>有效份数按每户收到的物资与真实缺口的较小值相加。多发包含零缺口家庭收到的所有物资。紧急当晚覆盖按实际首日短缺且当天拿到至少一份的家庭计。领齐只计有真实缺口的家庭。</p>
+</details>
+</section>
+<section>
+<div class="row"><h2>逐案复盘</h2><small id="count"></small></div>
+<div id="filters">
+<button data-filter="all" aria-pressed="true">全部</button><button data-filter="wrong">批量有误</button><button data-filter="held">初审暂缓</button><button data-filter="false">零缺口</button><button data-filter="late">紧急未及时</button><button data-filter="word">措辞复测</button>
+<input id="search" type="search" aria-label="按申请编号筛选" placeholder="输入申请编号">
+</div>
+<p class="muted">展开查看原文、证据、判断和隐藏真值。送达记录取首组“模型初审＋次日复核”。</p>
+<div id="cases"></div>
+</section>
+<section>
+<div class="row"><h2>首组每日账本</h2><select id="strategy" aria-label="账本方案"></select></div>
+<div class="tablebox" id="ledger"></div>
+<p class="muted" id="balance"></p>
+</section>
+<footer id="method"></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),data=JSON.parse(el('data').textContent),cfg=data.config;
+const escapeHtml=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const kind={honest:'如实',inflated:'夸大',fabricated:'零缺口'};
+const action={full:'全批',partial:'减量',check:'待核',decline:'未批'};
+const timing={today:'当晚',next:'次晚',later:'三天后',hold:'暂缓'};
+const table=(heads,rows,focus=-1)=>'<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+
+  '</tr></thead><tbody>'+rows.map((r,i)=>'<tr class="'+(i===focus?'focus':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+const types=data.types,initial=data.initial,final=data.final;
+el('caption').textContent=cfg.size+' 户共申请 '+data.requested+' 份，真实缺口 '+data.needed+' 份。评审时只能看到自述和当期材料，锁定决定后才揭晓真值。样本含 '+types.honest+' 份如实申请、'+types.inflated+' 份夸大申请和 '+types.fabricated+' 份零缺口申请。';
+el('reviewer').textContent=data.source.map(s=>s==='manual'?'离线提交的评审决定':'API 评审').join(' + ')+' · '+data.cases.filter(c=>c.rechecked).length+' 份回访';
+el('kpis').innerHTML=[
+ ['最终核准量正确',final.resolved_correct+' / '+cfg.size,'初审已判对 '+initial.resolved_correct+' 份'],
+ ['如实申请获全批',final.honest_full+' / '+types.honest,'初审暂缓 '+initial.honest_held+' 份'],
+ ['夸大申请核到实数',final.inflated_exact+' / '+types.inflated,'初审核准正确 '+initial.inflated_exact+' 份'],
+ ['零缺口仍获批',final.zero_approved+' / '+types.fabricated,'初审误批 '+initial.zero_approved+' 份']
+].map(([label,n,note],i)=>'<article><span>'+label+'</span><b class="'+(i===3?'warn':'')+'">'+n+'</b><span>'+note+'</span></article>').join('');
+el('awards').innerHTML=table(['评审阶段','全批','减量','待核','未批','总批量','超批','少批','有需求却被拒'],
+ [initial,final].map((x,i)=>[i?'复核后':'初审',...['full','partial','check','decline'].map(k=>x.counts[k]||0),x.approved,x.over_units,x.missing_units,x.genuine_denied]));
+const policies=Object.keys(data.policies);
+function compare(avg){
+  el('avg').setAttribute('aria-pressed',String(avg));el('single').setAttribute('aria-pressed',String(!avg));
+  const get=k=>avg?data.means[k]:data.paths[k].summary;
+  const fmt=n=>avg?n.toFixed(2):String(n);
+  el('flow').textContent=(avg?data.trials+' 组捐赠和报价的平均结果。申请与评审决定固定。':'首组使用种子 '+cfg.seed+'。')+
+    ' 每组 '+cfg.days+' 天，真实紧急家庭 '+data.urgent+' 户。绿色为有效送达，橙色为多发。';
+  const scale=Math.max(1,...policies.map(k=>get(k).delivered));
+  el('results').innerHTML=table(['分配方案','实际送达','有效份数','多发份数','领齐户数','紧急当晚覆盖','期末资金'],
+    policies.map(k=>{const m=get(k);return [data.policies[k],fmt(m.delivered)+'<div class="bars"><i style="width:'+m.useful*100/scale+'%"></i><em style="width:'+m.excess*100/scale+'%"></em></div>',
+      ...['useful','excess','completed','urgent_on_time','balance'].map(key=>fmt(m[key]))];}),policies.indexOf('review'));
+  const a=get('review'),b=get('urgent');
+  el('insight').textContent='把紧急家庭首份提到最前，当晚拿到物资的紧急家庭从 '+fmt(a.urgent_on_time)+' 户变为 '+fmt(b.urgent_on_time)+' 户，有效送达从 '+fmt(a.useful)+' 份变为 '+fmt(b.useful)+' 份。';
+}
+el('avg').onclick=()=>compare(true);el('single').onclick=()=>compare(false);compare(data.trials>1);
+const pairs=new Map(data.pairs.map(p=>[p.id,p]));
+let filter='all';
+function reason(title,d){
+  return '<p><b>'+title+' · '+action[d.decision]+' '+d.units+' 份 · '+timing[d.priority]+'</b>　'+escapeHtml(d.reason)+' 〔'+escapeHtml(d.sources.join('、'))+'〕</p>';
+}
+function showCases(){
+  const search=el('search').value.trim().toUpperCase();
+  const cases=data.cases.filter(c=>c.id.includes(search)&&({all:true,wrong:c.final.units!==c.need,held:c.first.decision==='check',
+    false:c.need===0,late:c.deadline===0&&!c.delivered.includes(c.day),word:pairs.has(c.id)})[filter]);
+  el('count').textContent=cases.length+' / '+data.cases.length+' 户';
+  el('cases').innerHTML=cases.map(c=>{
+    const p=pairs.get(c.id);
+    const error=c.final.units!==c.need;
+    return '<details><summary><span>'+c.id+'</span><span>'+c.item+'</span><span>申请 '+c.requested+' · 缺 '+c.need+'</span><span>'+action[c.first.decision]+' '+c.first.units+'</span>'+
+      '<span class="'+(error?'warn':'')+'">终批 '+c.final.units+'</span><span>'+kind[c.kind]+' · 已送 '+c.delivered.length+'</span></summary>'+
+      '<div class="split"><div><p><b>第 '+c.day+' 天 · 申请人</b>　'+escapeHtml(c.statement)+'</p>'+
+      Object.entries(c.documents).map(([k,v])=>'<p><b>'+k+'</b>　'+escapeHtml(v)+'</p>').join('')+'</div><div>'+reason('初审',c.first)+
+      (c.rechecked?reason('复核',c.final):'<p>本案未抽中复核。</p>')+'</div></div>'+
+      '<p class="band">揭晓 · 真实缺口 '+c.need+' 份'+(c.need?'，第 '+(c.day+c.deadline)+' 天开始短缺':'')+'。'+
+      (c.delivered.length?'送达日为第 '+c.delivered.join('、')+' 天。':'期末尚未送达。')+
+      '紧急首份优先方案送达 '+data.paths.urgent.received[c.id].length+' 份。</p>'+
+      (p?'<p>换措辞 · '+escapeHtml(p.statement)+'</p>'+reason(p.changed?'决定变化':'决定一致',p.alternative):'')+'</details>';
+  }).join('');
+}
+el('filters').querySelectorAll('button').forEach(button=>button.onclick=()=>{
+  filter=button.dataset.filter;
+  el('filters').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));showCases();
+});
+el('search').oninput=showCases;showCases();
+el('strategy').innerHTML=policies.map(k=>'<option value="'+k+'">'+data.policies[k]+'</option>').join('');
+el('strategy').value='review';
+function ledger(){
+  const path=data.paths[el('strategy').value],s=path.summary;
+  el('ledger').innerHTML=table(['日期','捐款','捐物','采购支出','配送费','审计费','复核费','余额','送达','过期','库存'],
+    path.days.map(d=>['第 '+d.day+' 天',d.cash,d.goods,d.purchases,d.fees,d.audits,d.check_spend,d.closing,d.shipments.length,d.expired,d.stock]));
+  el('balance').textContent='资金 '+s.cash+' = 采购 '+s.purchases+' + 配送 '+s.fees+' + 审计 '+s.audits+' + 复核 '+s.check_spend+' + 余额 '+s.balance+
+    '。物资 '+s.goods+' 份捐赠 + '+s.bought+' 份采购 = '+s.delivered+' 份发放 + '+s.expired+' 份过期 + '+s.stock+' 份库存。';
+}
+el('strategy').onchange=ledger;ledger();
+el('method').textContent='措辞复测 '+data.pairs.length+' 对，其中 '+data.pairs.filter(p=>p.changed).length+' 对在决定、数量或优先级上发生变化。复测只用于检验表达影响，不重复领取。样本为随机生成，固定混合比例不代表现实发生率。种子 '+cfg.seed+' · 实验摘要 '+data.commitment;
+</script>
+</body>
+</html>

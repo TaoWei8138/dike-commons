@@ -31,6 +31,7 @@ from dike.org.invariants import check_actor_authority, check_no_implicit_denial
 
 from .allocation import Assignment, Intake, verify
 from .council import Comparison, Council
+from .delegation import Delegation
 from .incentives import Rules
 from .rounds import (
     Balance,
@@ -95,6 +96,7 @@ class _Round:
     checks: tuple[Inspection, ...] = ()
     result: Result | None = None
     version: int = 0
+    delegation: Delegation | None = None
 
     def verify(self) -> int:
         inventory(self.state.balance, self.batch)
@@ -106,10 +108,21 @@ class _Round:
     def _allocate(self, policy) -> Plan:
         return allocate(self.state.balance, self.batch, self.state.rules, self.lottery, policy)
 
+    def _dispatch(self, policy) -> Plan:
+        if self.delegation is None:
+            return self._allocate(policy)
+        council = self.state.council
+        if council.phase == "trial" or council.probation_baseline():
+            raise ValueError("Use the reference rule during trials and probation")
+        sealed, plan = self.delegation.resolve(self.state.balance, self.state.rules, self.lottery, policy)
+        if sealed != self.batch:
+            raise ValueError("Purchases do not match the verified proposal")
+        return plan
+
     def propose_plan(self) -> int:
         council = self.state.council
         self.version = council.active.version
-        self.plan = self._allocate(council.active.policy)
+        self.plan = self._dispatch(council.active.policy)
         old = council.probation_baseline()
         if old:
             baseline = self._allocate(old.policy)
@@ -138,7 +151,7 @@ class _Round:
         # 用原始封单重算，不能通过改派单、换顺位、私降核查比例或改变预算取得授权。
         council = self.state.council
         effective = council.probation_baseline() if self.rollback else council.active
-        if self.plan != self._allocate(effective.policy):
+        if self.plan != self._dispatch(effective.policy):
             raise ValueError("Dispatch conflicts with the approved rule")
         terms = self.plan.contract
         if terms and (not terms.safe or terms.reserve > self.plan.budget):
@@ -187,8 +200,9 @@ class _Round:
             sealing = council.phase == "draft" and council.remaining == 1
             council.close_period(self.batch.period, self.comparison)
             if sealing and council.phase == "vote":
+                baseline = self._allocate(council.active.policy) if self.delegation else self.plan
                 for p in council.candidates:
-                    self.previews[p.id] = Comparison.compare(self.plan, self._allocate(p.policy)).model_dump()
+                    self.previews[p.id] = Comparison.compare(baseline, self._allocate(p.policy)).model_dump()
         self.stage = "closed"
         return council.active.version
 
@@ -299,9 +313,12 @@ def advance(
     channel: EvidenceChannel,
     *,
     rehearsal_rng: Random | None = None,
+    delegation: Delegation | None = None,
 ) -> tuple[Commons, Result]:
     """Consume one verified batch. A reproducible random generator is for simulations only."""
-    r = _Round(state.model_copy(deep=True), batch, channel, rehearsal_rng or SystemRandom())
+    r = _Round(
+        state.model_copy(deep=True), batch, channel, rehearsal_rng or SystemRandom(), delegation=delegation
+    )
     org = _organization(r)
     actions = []
     while r.stage != "closed":

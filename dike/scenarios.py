@@ -286,6 +286,12 @@ def _quotes(cfg: RunConfig, day: int) -> tuple[Kit, ...]:
     return tuple(offers)
 
 
+def supply_day(cfg: RunConfig, day: int, notice: str = "", cases: tuple[Case, ...] = ()) -> Day:
+    """Draw donations and quotes independently of applicants and review decisions."""
+    gifts, goods = _gifts(cfg, day)
+    return Day(day, notice, cases, gifts, goods, _quotes(cfg, day))
+
+
 def calendar(cfg: RunConfig):
     """Generate one day at a time. A shorter run is a prefix of a longer one."""
     residents = _families(cfg)
@@ -312,5 +318,4 @@ def calendar(cfg: RunConfig):
     for day in range(1, cfg.days + 1):
         incoming = _arrivals(cfg, day, residents, count)
         count += len(incoming)
-        gifts, goods = _gifts(cfg, day)
-        yield Day(day, notices[cfg.scenario].get(day, ""), incoming, gifts, goods, _quotes(cfg, day))
+        yield supply_day(cfg, day, notices[cfg.scenario].get(day, ""), incoming)

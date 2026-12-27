@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>持续救助实验 · Dike Commons</title>
+<style>
+:root{--ink:#123e37;--muted:#506b64;--paper:#f5f6f1;--line:#d7e1da;--jade:#076652;--pale:#e5f3e9;--amber:#994821;--sand:#fff2df;font:16px/1.65 system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}p+p{margin-top:8px}
+header,section,article{background:white;border:1px solid var(--line)}
+header{border-width:0 0 1px}
+nav,main{width:min(1140px,93%);margin:auto}
+.row,nav,.opts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.opts{justify-content:flex-start}
+nav{padding:14px 0;font-size:14px}
+nav b{font:600 24px Georgia,serif}
+a{color:var(--jade);text-underline-offset:4px}
+.intro{padding:28px 0 18px}
+h1{font-size:clamp(28px,4.1vw,44px);letter-spacing:-1.2px;line-height:1.27}
+h2{font-size:21px;line-height:1.4}
+h3{font-size:16px}
+small,.note,footer{font-size:14px;color:var(--muted)}
+.note{margin:8px 0}
+section,article{border-radius:14px;padding:20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+article{margin:0;padding:15px}
+article b{display:block;font-size:clamp(24px,3.2vw,34px);line-height:1.45;letter-spacing:-.6px}
+article p{color:var(--muted);font-size:13px}
+article small{display:block}
+.hero{background:var(--ink);color:#fff;padding:24px;border-radius:16px}
+.hero p{color:#e8f0eb;max-width:52em}
+.hero .note{color:#c3dbcb}
+.hero button{background:transparent;color:white;border-color:#73968b}
+.hero button[aria-pressed="true"]{background:#ddf5dc;color:var(--ink);border-color:#ddf5dc}
+.hero .opts{margin:16px 0 10px}
+button,select{font:inherit;font-size:14px;color:var(--ink);padding:8px 12px;background:white;border:1px solid #bcd0c5;border-radius:9px;max-width:100%}
+button,select,summary{cursor:pointer}
+button[aria-pressed="true"],button.primary{color:#fff;background:var(--jade);border-color:var(--jade)}
+:focus-visible{outline:3px solid #dc9341;outline-offset:2px}
+#tabs{display:flex;gap:8px;margin:12px 0 16px;flex-wrap:wrap}
+#tabs button{font-weight:600;font-size:15px}
+#weather{margin-top:14px}
+.scroll{max-width:100%;overflow:auto;margin:13px 0}
+table{border-collapse:separate;border-spacing:0;white-space:nowrap;text-align:right;width:100%;font-size:14px}
+td,th{padding:10px;border-bottom:1px solid #e5eee8}
+th{font-weight:500;color:var(--muted)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;white-space:normal;min-width:6em;z-index:1}
+tr.focus td{background:var(--pale);font-weight:600}
+.traces td{min-width:4.8em;text-align:center;padding:9px 7px}
+.traces th{text-align:center}
+.traces td:first-child{min-width:7em}
+.good{background:var(--pale);color:var(--jade)}
+.bad{background:var(--sand);color:var(--amber)}
+.callout,.notice{padding:14px 16px;background:var(--pale);border-radius:10px;margin:12px 0;font-size:15px}
+.notice{background:var(--sand);color:var(--amber)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.band{margin:14px 0}
+.band div{height:13px;border-radius:4px;display:flex;overflow:hidden;background:#e4ebe6;margin:5px 0}
+.band i{display:block;background:var(--jade)}
+.band em{background:#7fb9a7}
+.band strong{background:#d48b4a}
+.legend{display:flex;gap:15px;font-size:13px;flex-wrap:wrap;color:var(--muted)}
+.legend span:before{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;content:"";background:var(--jade)}
+.legend span:nth-child(2):before{background:#7fb9a7}
+.legend span:nth-child(3):before{background:#d48b4a}
+.timeline{border-left:2px solid var(--line);margin:18px 4px 0;padding-left:19px}
+.timeline h3:before{content:"";width:12px;height:12px;border-radius:50%;background:var(--jade);display:inline-block;margin:0 14px 0 -26px}
+.timeline p{font-size:14px;margin:5px 0 14px}
+label{display:block;font-size:14px;margin-top:8px}
+input[type=range]{display:block;width:100%;margin:6px 0 16px;accent-color:var(--jade)}
+output{float:right;font-weight:bold}
+summary{font-weight:600}
+details{font-size:14px;padding:12px 0;border-top:1px solid var(--line);margin-top:14px}
+details p{margin-top:8px}
+footer{overflow-wrap:anywhere;margin:18px 0 46px}
+svg{display:block;max-width:100%;height:auto}
+[hidden]{display:none!important}
+@media(max-width:750px){
+.grid{grid-template-columns:repeat(2,1fr);gap:8px}.split{grid-template-columns:1fr;gap:4px}
+section,.hero{padding:14px}article{padding:12px}article small,article p{font-size:12px}
+section{margin:12px 0}
+nav b{font-size:21px}h2{font-size:19px}
+.intro{padding:21px 0 8px}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+td,th{padding:8px}
+button,select{padding:7px 10px}
+}
+</style></head>
+<body>
+<header><nav><b>Dike Commons</b><span>机制实验 · 连续资助</span><a href="english.html" lang="en">English overview</a><span class="opts" id="downloads"></span></nav></header>
+<main>
+<div class="intro"><h1>捐赠停了，救助能否接上？</h1><p class="note" id="intro"></p>
+<div class="opts" id="weather"><button data-weather="gap">第 6、7 月断捐</button><button data-weather="regular">常规波动</button></div>
+</div>
+<div id="tabs"><button data-page="summary">连续资助</button><button data-page="trace">逐户回放</button><button data-page="game">行为博弈</button><button data-page="vote">社区改规则</button></div>
+<div id="summary">
+<div class="hero" id="pool">
+<h2>先按原规则发放，再补首份</h2>
+<p>首份专款单独到账。已核准却一份也没分到的家庭，若当月紧急或具备续助顺位，可从这里接续一份。专款用完即止，不预支未来捐赠。</p><p id="ruleSummary"></p>
+<div class="opts" id="deposit"></div><p class="note" id="poolHint"></p>
+</div>
+<div class="grid" id="summaryCards"></div>
+<section id="poolSection">
+<h2>同样多 6 份，并入公款还是备作专款？</h2>
+<div class="scroll" id="fundTable"></div><p class="callout" id="fundText"></p><p class="note" id="fundLimits"></p>
+</section>
+<section id="visits"><h2>评审失误后，能否在当月补救？</h2><p class="note" id="reviewCounts"></p><div class="scroll" id="claimTable"></div><p id="visitDesign"></p><div class="scroll" id="visitTable"></div><p class="callout" id="visitEffect"></p><details><summary>外联假设与范围</summary><p>本次对照固定第 6、7 月普通月捐及原定向款中断，项目款照常。按各批独立开展后合计，不随上方切换。外联只尝试联系仍有申请但未获额度的家庭。本人主动撤回的不联系。假定此前失联者再次联系成功率为 60%，其他人为 85%。联系后 90% 重新同意本月一份。每条新材料有 10% 缺失、10% 报错。两处新记录需一致为正。共用错误情景里有一半机会记录同源而未被发现。低联络情景把联系概率减半。外联工作量按尝试次数单独报告，没有折算成食品。新确认不会恢复月捐或延长计划。</p></details></section>
+<section id="moving" hidden>
+<h2>如果连项目月捐也停了呢？</h2>
+<p class="note" id="outageIntro"></p><div class="scroll" id="outageTable"></div><p id="outageReading" class="callout"></p>
+<details><summary>逐一比较 11 种断捐时点</summary><div class="scroll" id="byStart"></div><p class="note">每行只移动两个月的断捐窗口，保留同一批家庭和其他捐赠。时点之间共用随机记录，不能当作独立人群。</p></details>
+</section>
+<section>
+<div class="row"><h2>同一批申请，换一种分法</h2><small>第一批家庭 · 年均结果</small></div>
+<p class="note" id="firstHint"></p><div class="scroll" id="paths"></div>
+<div class="split"><div><h3>定向捐赠中断后</h3><div id="donorBars"></div>
+<div class="legend"><span>原捐赠实付</span><span>接续人实付</span><span>未匹配</span></div></div>
+<div><h3>有多少未来承诺？</h3><div id="promiseBars"></div>
+<div class="legend"><span>兑现</span><span>家庭主动暂停</span><span>违约</span></div></div></div>
+<p class="note" id="flowNote"></p>
+<details><summary>什么算连续，什么算断供？</summary>
+<p>一份表示一个人一个月的标准食品包，已计采购和配送。有真实缺口的家庭在一个月里拿到一份或更多算当月获助，实际缺口全部补齐才算足额。连续获助只计真实连续需要的相邻两个月都拿到至少一份。连续三个月获助计两次。首次真有短缺且当月急需的家庭，获助计为新急户及时覆盖。没有领取过的家庭也进入需要救助的总数。</p>
+<p>断捐情景中，四位普通月捐人及原定向捐赠人在第 6、7 月暂停到账。零散捐赠、独立项目款、实物与已同意的接续捐赠仍可能到达。基础份优先之后才锁定可用公款，处理家庭余下的申请量。一个家庭某月获批多份，预留也只保障首份。固定项目款每月一份，预缴情景改成第一月实缴十二份，常规每月释放一份，普通月捐实到不足一半时可提前支付当期基础缺口。</p>
+<p>接续捐赠只用于指定家庭，每人每月一份、最多两个月。原捐赠恢复或家庭暂停时，接续停止。接续会带来新增实收，比较分配效率请看“同额逐月分配”与“滚动承诺＋复查”。主动复查使用合成的新证据，有限恢复一份。复查、上门与办事时间未折入食品预算。</p>
+</details>
+</section>
+</div>
+<div id="trace" hidden>
+<section><div class="row"><h2>追踪一家人的 12 个月</h2><select id="cohort" aria-label="选择家庭批次"></select></div>
+<div class="opts" style="margin:10px 0"><select id="strategy" aria-label="分配规则"></select><select id="home" aria-label="选择家庭"></select></div>
+<p class="note" id="traceSource"></p><div class="scroll" id="calendar"></div>
+<p class="note">每个格子是一个月。横线表示无记录。原捐赠中断会显示“未到”，接续人编号以 B 开头。锁定承诺显示本月底已为这户备好资金的未来月份。</p><div class="timeline" id="history"></div></section>
+<section><h2>项目逐月账本</h2><div class="scroll" id="ledger"></div><p class="callout" id="balance"></p>
+<p class="note">公款与定向款分账。期末现金包含个人承诺、未释放的预缴项目款和剩余专款。定向支付只在对应家庭确有获批额度时扣款，全部在本月履约。捐赠意向不算现金。</p></section></div>
+<div id="game" hidden>
+<section><h2>主动说“现在只缺一份”，会不会吃亏？</h2>
+<p class="note">独立的重复选择实验。原来每月需要两份，这期只需一份，下期可能再次需要两份。家庭可以更新缺口，也可以继续申请两份。代办人可以如实帮忙、拒绝或尝试虚增。每人只根据自己经历的结果学习。</p>
+<div class="split"><div id="trend"></div><div id="gameNote"></div></div>
+<div class="scroll" id="gameTable"></div></section>
+<section><h2>多报一份，何时还有利可图？</h2><p class="note">调整以下假设，只重算当前规则下的期望差额，不会改变上方已经完成的学习实验。效用以真正需要的一份物资为 1。</p>
+<div class="split"><div id="sliders"></div><div id="incentive" aria-live="polite"></div></div>
+<details><summary>如何计算，以及哪些事还无法证明</summary><div id="assumptions"></div></details></section>
+</div>
+<div id="vote" hidden>
+<section id="reservations" hidden>
+<h2>首份专款先帮谁，何时扩大范围？</h2><p class="note">第三批家庭，11 个断捐时点，年初同样实缴 6 份。当月紧急或具备续助顺位的家庭可以申请。普通月捐实收低于所选比例时，其他已核准却未领到首份的家庭也可加入。优先级只影响专款。下方试算在第三批结果揭晓后增加，供社区讨论。</p>
+<div class="opts"><select id="reserveMode" aria-label="首份专款使用规则"></select><button id="exportReserve">导出专款规则 JSON</button></div><div class="scroll" id="reserveResult"></div>
+<p id="reserveNote" class="callout"></p>
+</section>
+<section id="resumeSection" hidden><h2>主动暂停后，还能排回原来的位置吗？</h2>
+<p id="pauseInfo" class="note"></p><div class="scroll" id="pauseResults"></div>
+<div class="opts"><select id="pauseMode" aria-label="主动暂停时的顺位"></select><button id="exportPause">导出复助规则 JSON</button></div>
+<p id="pauseNote" class="callout"></p>
+<p class="note">“少于公款原分配”逐户比较同一个月收到的全部份数，参照尚未增加 6 份专款的方案。“少于当前专款”改用已加 6 份的方案作参照。保住原分配，仍可能改变谁能领到新增的份数。</p></section>
+<section><h2>如果一条规则要交给社区表决</h2>
+<p class="note" id="method"></p><div class="opts"><select id="candidate" aria-label="选择规则"></select><button id="draft">导出候选规则 JSON</button></div><p class="callout" id="terms"></p>
+<div class="scroll" id="screen"></div><p class="notice" id="guard"></p><p class="note" id="draftNote"></p>
+</section>
+<section>
+<h2>哪些月份受益，哪些月份少领？</h2><select id="viewShift" aria-label="选择分月对照"></select>
+<div class="scroll" id="shifts"></div><p class="note">第一批家庭在后来一组捐赠流中的配对均值。“新增”指原本没有、现在得到首份，“少领”指原本有、现在没有首份。净份数也包括第二份和第三份。年均数改善时仍可能有人受损。</p>
+</section></div>
+<footer id="methodFooter"></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const get=id=>document.getElementById(id), d=JSON.parse(get('data').textContent), v=d.validation, o=d.outages, screenData=d.comparison;
+const personal=screenData.personal, nominee=screenData.nominee, n=d.trials, a=d.learning;
+const f=x=>Number(x).toFixed(2), pct=x=>(x*100).toFixed(1)+'%',sum=xs=>xs.reduce((x,y)=>x+y,0);
+const esc=x=>String(x).replace(/[<>&"']/g,k=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[k]));
+const labels={reset:'每期分配，重走申请',resume:'允许快速复助',incumbent:'优先续满上月家庭',floor:'首份优先，保留新急户名额',secured:'再加下期资金承诺',matched:'再加定向接续',equal:'同额逐月分配',chosen:'滚动承诺＋复查',finish:'只差一份优先补齐',long:'最多预留两个月',advance:'项目自愿预缴'};
+const pauseNames={none:'暂停后重新排序',reserve:'仅在专款中保留',both:'公款与专款都保留'};
+const named={current:'原有滚动方案',first3:'首份专款 3 份',first6:'首份专款 6 份',first12:'首份专款 12 份',extra0:'不增加专款',extra3:'补差专款 3 份',extra6:'补差专款 6 份',extra12:'补差专款 12 份',free6:'直接并入公款 6 份',all_extra:'补足全部增益（事后测算）'};
+for(const [k,name] of Object.entries(pauseNames))named['pause_'+k]='复助 · '+name;
+if(nominee!=='current')named[nominee]='候选 · 足额优先 '+nominee;
+if(personal!=='current')named[personal]='候选 · 保留承诺 '+personal;
+const months=Array.from({length:12},(_,i)=>i+1);
+function table(heads,rows,focus=-1,cls=''){
+  return '<table class="'+cls+'"><thead><tr>'+heads.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map((r,i)=>'<tr class="'+(i===focus?'focus':'')+'">'+r.map(k=>'<td>'+k+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+const option=(key,text)=>'<option value="'+esc(key)+'">'+esc(text)+'</option>';
+function mark(id,key,value){for(const b of get(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[key]===value))}
+function band(text,parts){
+  const total=sum(parts),width=x=>100*x/Math.max(total,.0001)+'%';
+  return '<div class="band"><div style="display:flex;justify-content:space-between;height:auto;background:none"><span>'+text+'</span><b>'+f(total)+'</b></div><div><i style="width:'+width(parts[0])+'"></i><em style="width:'+width(parts[1])+'"></em><strong style="width:'+width(parts[2])+'"></strong></div><small>'+parts.map(f).join('　/　')+'</small></div>';
+}
+let weather='gap',deposit='first6',page='summary';
+const fs=[d,v,o].filter(Boolean).flatMap(x=>x.files), correct=fs.filter(e=>e.review.units===e.need).length;
+get('intro').textContent=(o?'三批':v?'两批':'一批')+'虚构家庭 · 每批 '+new Set(d.files.map(e=>e.household)).size+' 户 · '+fs.length+' 次按月评审 · 每种情景 '+n+' 组捐赠流。每个家庭的需要和核准量会随时间改变。';
+get('downloads').innerHTML=[['paths.csv','分配'],['learning.csv','行为'],['candidates.csv','候选'],...(v?[['validation.csv','复验']]:[]),...(o?[['outages.csv','断捐']]:[]),['visits.csv','外联'],['report.json','数据']].map(([u,label])=>'<a href="'+u+'" download>'+label+'</a>').join('');
+get('methodFooter').textContent='核准量与当期缺口相符 '+correct+' / '+fs.length+' 次，按更新事件计，待核与暂停请结合原因阅读。材料为合成数据。评审来源按批次排列为 '+[d,v,o].filter(Boolean).map(b=>b.sources.join(' + ')).join(' / ')+'，manual 表示离线提交，api 表示经配置的模型服务。平均值复用已锁定的评审。模型可能误判，学习参数来自假设。结果不用于真实救助、信用认定或自动改规。';
+const card=(title,value,detail)=>'<article><small>'+title+'</small><b>'+value+'</b><p>'+detail+'</p></article>';
+function audit(){
+  const labels=['自报与正缺口相符','有缺口但申请更多','申请为正、缺口为零','本人主动撤回'];
+  const group=e=>!e.requested?3:!e.need?2:e.requested>e.need?1:0;
+  const r=d.visits.means;
+  get('reviewCounts').textContent='合计 '+fs.length+' 次更新，核准量与当月缺口相同 '+correct+' 次，低于缺口 '+fs.filter(e=>e.review.units<e.need).length+' 次，高于缺口 '+fs.filter(e=>e.review.units>e.need).length+' 次。只比较份数，包含暂停、待核与失联过渡。材料不一致本身不能说明动机。';
+  get('claimTable').innerHTML=table(['事后对照','次数','刚好相符','少批','多批','零核准'],labels.map((label,i)=>{
+    const cases=fs.filter(e=>group(e)===i);
+    const count=fn=>cases.filter(e=>fn(e.review.units,e.need)).length;
+    return [label,cases.length,count((q,n)=>q===n),count((q,n)=>q<n),count((q,n)=>q>n),count(q=>!q)];
+  }));
+  get('visitDesign').textContent='当月零核准且未撤回的 '+r.visit.attempts+' 次申请中，揭晓后有 '+r.visit.missed_need+' 次确实有缺口。另做一次模拟，每批同样实缴 6 份专款。先按原规则补首份，联系到本人、重新同意且两条新材料一致为正，才可从余款再给一份。';
+  const names={closed:'维持原流程',visit:'同月主动联系',low_contact:'联络成功率减半',shared_error:'两处材料可能同源'};
+  get('visitTable').innerHTML=table(['同月外联','尝试联系','重新同意','通过复核','实际补救','其中原失联','误发','其他家庭少领'],
+    Object.keys(names).map(k=>[names[k],...['attempts','consent','authorized','restored','unreachable_restored','wrong','displaced'].map(field=>f(r[k][field]))]),1);
+  get('visitEffect').textContent='合计平均挽回 '+f(r.visit.restored)+' 次，另有 '+f(r.visit.displaced)+' 个家庭月少领了原有专款。没有削减原公款分配。两条记录可能同源时，零缺口误发从 '+f(r.visit.wrong)+' 变成 '+f(r.shared_error.wrong)+' 次。';
+}
+const reserveOrder={urgent:'紧急优先',continuity:'接续优先',lottery:'同等抽签'};
+const reserveName=r=>reserveOrder[r.reserve_priority]+' · '+(r.reserve_open_pct?'月捐低于 '+r.reserve_open_pct+'% 时扩大':'不扩大范围');
+function summary(){
+  const x=d.means[weather],y=v?.comparison[weather],m=y?.metrics;
+  get('pool').hidden=get('poolSection').hidden=!v;
+  const picked=v?m[deposit]:x.chosen,orig=v?m.current:x.equal;
+  get('summaryCards').innerHTML=[
+    card('连续两月都领到首份',f(picked.kept_pairs),'共 '+picked.eligible_pairs+' 对需要连续支持的月份'),
+    card('新急户当月获助',f(picked.new_on_time),'共 '+picked.urgent_new+' 户首次急需'),
+    card('足额获助',f(picked.fully_met),'有缺口共 '+picked.need_months+' 个家庭月'),
+    card(v?'比原方案少领':'未覆盖',f(v?picked.reductions:picked.unserved),v?'逐户逐月比较数量，含补充份':'有缺口却没有领到首份的家庭月')
+  ].join('');
+  if(v){
+    mark('deposit','deposit',deposit);
+    get('ruleSummary').textContent='当前设定为 '+reserveName(d.policy)+'。续助顺位给上月实收的家庭。主动暂停时采用“'+pauseNames[d.policy.pause_priority]+'”。扩大后，其他获批却没领到首份的家庭也可以加入。';
+    get('poolHint').textContent='第二批家庭 · '+n+' 组均值。连续获助从 '+f(orig.kept_pairs)+' 次变为 '+f(picked.kept_pairs)+' 次。额外款剩余 '+f(picked.rider_balance)+' 份。';
+    const keys=[...new Set(['current',personal,'free6','extra6','first6',deposit])];
+    get('fundTable').innerHTML=table(['资金安排','连续获助','足额家庭月','及时新急户','第 6、7 月获助','有效份数','少领家庭月'],
+      keys.map(k=>[named[k],...['kept_pairs','fully_met','new_on_time','crisis_served','useful','reductions'].map(field=>f(m[k][field]))]),keys.indexOf(deposit));
+    get('fundText').textContent='同样在年初多实缴 6 份。直接并入公款和留作首份专款，连续获助分别为 '+f(m.free6.kept_pairs)+' 和 '+f(m.first6.kept_pairs)+' 次，足额获助分别为 '+f(m.free6.fully_met)+' 和 '+f(m.first6.fully_met)+' 个家庭月。';
+    get('fundLimits').textContent='另设补差专款作对照。先保留原分配，再用额外存款补到候选方案 '+personal+' 会多发的份数。若想补足每一处增益，事后计算平均需 '+f(y.costs.mean)+' 份，第 90 百分位为 '+y.costs.p90+' 份，样本范围 '+y.costs.min+'–'+y.costs.max+' 份。此数不是事前保证。专款并未改变原有承诺，也不兜底所有未满足需求。';
+  }
+  if(o){
+    get('moving').hidden=false;
+    const means=o.means, r=means.current;
+    get('outageIntro').textContent='第三批全新家庭 · 独立压力测试，不随顶部情景切换。'+n+' 组捐赠分别在 1–2 月直到 11–12 月中断。普通月捐、原定向捐赠和项目月捐同时停两个月，保留零散捐赠、实物与自愿接续。共 '+r.eligible_pairs+' 对连续需求，'+r.urgent_new+' 户首次急需。';
+    get('outageTable').innerHTML=table(['资金安排','连续获助','及时新急户','足额家庭月','断捐期获助','大缺口有效份数','少领家庭月','专款剩余'],
+      ['current','free6','first6'].map(k=>[named[k],...['kept_pairs','new_on_time','fully_met','crisis_served','larger_help','reductions','rider_balance'].map(j=>f(means[k][j]))]),2);
+    const more=field=>o.by_start.filter(t=>t.first6[field]>t.free6[field]).length;
+    get('outageReading').textContent='在 11 种时点里，首份专款有 '+more('kept_pairs')+' 种的平均连续获助高于直接并入公款，有 '+more('fully_met')+' 种的足额救助更多。每次都保留原分配，额外 6 份不做长期承诺。';
+    get('byStart').innerHTML=table(['中断月份','连续 · 公款','连续 · 专款','及时新急 · 公款','及时新急 · 专款','足额 · 公款','足额 · 专款'],
+      o.by_start.map((t,i)=>[(i+1)+'–'+(i+2)+' 月',...['kept_pairs','new_on_time','fully_met'].flatMap(k=>[f(t.free6[k]),f(t.first6[k])])]));
+  }
+  const keys=Object.keys(labels);
+  get('firstHint').textContent=(weather==='gap'?'第 6、7 月发生集中断捐。':'只有个别捐赠人暂停或退出。')+'第一批共有 '+x.chosen.eligible_pairs+' 对需连续资助的月份、'+x.chosen.urgent_new+' 户首次急需。行与行之间的实收可能不同。';
+  get('paths').innerHTML=table(['规则','实收合计','有效份数','连续获助','足额家庭月','新急获助','第 6、7 月获助','期末现金'],
+    keys.map(k=>{let b=x[k];return [labels[k],f(b.cash_in+b.gifts+b.direct+b.handoffs),...['useful','kept_pairs','fully_met','new_on_time','crisis_served','last_month_cash'].map(field=>f(b[field]))]}),keys.indexOf('chosen'));
+  let c=x.chosen;
+  get('donorBars').innerHTML=band('有定向计划的家庭月',[c.direct,c.handoffs,c.unmatched]);
+  get('promiseBars').innerHTML=band('已备款的未来首份',[c.honored,c.withdrawn,Math.max(0,c.issued-c.honored-c.withdrawn)]);
+  get('flowNote').textContent='未匹配的定向需求仍可由公款或实物满足。未获首份的 '+f(c.unserved)+' 个家庭月中，'+f(c.review_gap)+' 个没有有效额度，另 '+f(c.fund_gap)+' 个已核准但没有分到。兑现只表示满足已锁定的首份。';
+}
+get('deposit').innerHTML=[0,3,6,12].map(q=>'<button data-deposit="'+(q?'first'+q:'current')+'">'+(q?'专款 '+q+' 份':'无专款')+'</button>').join('')+'<button id="goTrace">看一户的明细 →</button>';
+for(const b of get('deposit').querySelectorAll('[data-deposit]'))b.onclick=()=>{deposit=b.dataset.deposit;summary()};
+get('cohort').innerHTML=option('first','第一批 · 选规则')+(v?option('later','第二批 · 换家庭复验'):'')+(o?option('challenge','第三批 · 项目月捐也中断'):'');
+if(v)get('cohort').value='later';
+function modesForHouse(){
+  const third=get('cohort').value==='challenge',second=get('cohort').value!=='first', paths=third?o.sample:second?v.sample[weather]:d.examples[weather];
+  get('weather').hidden=third||page==='vote'||page==='game';
+  get('strategy').innerHTML=Object.keys(paths).map(k=>option(k,(second?named:labels)[k]||k)).join('');
+  get('strategy').value=third?'first6':second?deposit:'chosen';
+  const items=third?o.files:second?v.files:d.files;
+  const families=[...new Set(items.map(e=>e.household))];
+  const best=Object.values(paths).flat().find(x=>Object.keys(x.pay.replacements).length);
+  const first=best?Object.keys(best.pay.replacements)[0]:families[0];
+  get('home').innerHTML=families.map(h=>option(h,h+' · '+items.filter(e=>e.household===h).length+' 次更新')).join('');
+  get('home').value=first;
+  trace();
+}
+function trace(){
+  const third=get('cohort').value==='challenge',second=get('cohort').value==='later', group=third?o:second?v:d;
+  const path=(third?o.sample:second?v.sample[weather]:d.examples[weather])[get('strategy').value];
+  const h=get('home').value, files=group.files.filter(e=>e.household===h);
+  const actual=t=>files.filter(e=>e.month<=t && t<e.month+e.consent_months).at(-1)?.need;
+  get('traceSource').textContent=(third?'固定第 6、7 月中断，含项目月捐 · ':'')+'第 1 组记录 · 种子 '+group.seed+' · '+h+'。当前展示实际发生的整数份数。';
+  const line=(label,fn)=>[label,...path.map((x,i)=>fn(x,i+1)??'—')];
+  get('calendar').innerHTML=table(['项目',...months.map(t=>t+' 月')],[
+    line('真实缺口',(x,t)=>actual(t)),line('本月有效额度',x=>x.plans[h]?.units),
+    line('状态更新',x=>({withdrawn:'主动暂停',return:'快速复助',restart:'重新申请',return_delayed:'复助延迟',restart_delayed:'重申延迟',recheck:'复查恢复',fund:'核准',bridge:'过渡',check:'待核实',pause:'暂停'})[x.statuses[h]]),
+    line('本月已承诺',x=>x.due.includes(h)?'1':'—'),
+    line('原定向人',x=>x.pay.paid[h]||(x.pay.missed[h]?'未到':'—')),
+    line('接续人',x=>x.pay.replacements[h]),line('专款增加',x=>x.rider?.extra[h]),
+    line('实际收到',(x,t)=>{let q=x.given[h]||0,need=actual(t);return need==null?'—':'<span class="'+(q===need?'good':'bad')+'">　'+q+'　</span>'}),
+    line('恢复原顺位',x=>x.retained.includes(h)?'公款':x.rider?.retained.includes(h)?'专款':'—'),
+    line('已锁定未来',x=>x.backing.filter(p=>p[0]===h).map(p=>p[1]+'月').join('、')||'—'),
+    line('系统补查',x=>{const z=x.followups.find(p=>p.household===h);return z?(z.reinstated?'恢复一份':'复查'):'—'})
+  ],-1,'traces');
+  const acts={fund:'核准',bridge:'过渡',pause:'暂停',check:'待核实'};
+  get('history').innerHTML=files.map(e=>'<h3>第 '+e.month+' 月 · '+e.id+'　'+acts[e.review.kind]+' '+e.review.units+' 份 × '+e.review.months+' 月</h3><p>'+esc(e.statement)+'</p><p>走访缺口 '+(e.visit??'未核实')+'　外站缺口 '+(e.other??'未核实')+'　揭晓缺口 '+e.need+'</p><p>评审依据　'+esc(e.review.reason)+'</p>').join('');
+  const directed=r=>Object.keys(r.pay.paid).length,replaced=r=>Object.keys(r.pay.replacements).length;
+  const income=x=>x.public_paid+x.one_time+x.project_in;
+  get('ledger').innerHTML=table(['月份','公款到账¹','实物','原定向','接续','公款采购','发放','期末现金','个人备款','项目锁定','专款余额','可动用'],
+    path.map(x=>[x.month+' 月',income(x),x.gifts,directed(x),replaced(x),x.cash_spent,sum(Object.values(x.given)),x.closing,x.locked_after,x.project_locked,x.rider?.remaining||0,x.free]));
+  const total=fn=>sum(path.map(fn));
+  get('balance').textContent='¹ 公款到账含专款与预缴实收。全年 '+total(income)+' 份公款 + '+total(directed)+' 份原定向 + '+total(replaced)+' 份接续 + '+total(r=>r.gifts)+' 份实物 = '+total(r=>sum(Object.values(r.given)))+' 份发放 + '+total(r=>r.expired)+' 份过期 + '+path.at(-1).closing+' 份期末资金。';
+}
+const gameNames={joint:'连带记责，重新申请',restart:'分开记责，重新申请',return:'保留复助申请',simple:'再简化减量手续',support:'再由服务点协助代办',direct:'再限制超领物资变现',chosen:'当前规则（含补查）',stress:'核验失灵，易变现'};
+const final=k=>a.results[k].series.at(-1);
+function game(){
+  const series=a.results.chosen.series,l=final('chosen'), env=a.env;
+  const pts=(key,field)=>a.results[key].series.map((r,i)=>(50+i*84)+','+(220-r[field]*200)).join(' ');
+  const lines=[['chosen','update','#076652'],['chosen','relay','#3172ae'],['stress','update','#ac5027']];
+  get('trend').innerHTML='<svg viewBox="0 0 500 260" role="img" aria-label="每二十轮更新与代办行为比例">'+
+    [0,25,50,75,100].map(k=>'<line x1="50" x2="476" y1="'+(220-k*2)+'" y2="'+(220-k*2)+'" stroke="#d7e1da"/><text x="38" y="'+(225-k*2)+'" font-size="13" fill="#4e6962" text-anchor="end">'+k+'%</text>').join('')+
+    series.map((r,i)=>'<text x="'+(50+i*84)+'" y="244" font-size="13" fill="#4e6962" text-anchor="middle">'+r.through+'</text>').join('')+
+    lines.map(([k,field,color])=>'<polyline fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linejoin="round" points="'+pts(k,field)+'"/>').join('')+'</svg>'+
+    '<p class="note"><b style="color:#076652">● 如实更新</b>　<b style="color:#3172ae">● 忠实代办</b>　<b style="color:#ac5027">● 压力下如实更新</b></p>';
+  get('gameNote').innerHTML='<p class="callout">'+a.populations+' 组，每组 '+a.people+' 位申请人和 '+a.people+' 位代办人。各自做 '+a.rounds+' 次选择，横轴每 '+a.block+' 次取一个均值。</p><p>当前规则下最后一段如实更新占 '+pct(l.update)+'，如实代办占所有代办机会的 '+pct(l.relay)+'。核验失灵、易变现时，前者变成 '+pct(final('stress').update)+'。</p><p class="note">这是对假定收益的学习结果，不是现实行为预测。制度没有给诚实行为直接加分。实验不使用上方家庭或捐款的隐藏真值。</p>';
+  get('gameTable').innerHTML=table(['实验设置','如实更新','获得多余份','忠实代办','拒绝代办','尝试虚增','多报有利者¹'],
+    Object.keys(gameNames).map(k=>[gameNames[k],...['update','extra','relay','decline','alter'].map(j=>pct(final(k)[j])),pct(a.results[k].gain_positive)]),6);
+  get('gameTable').insertAdjacentHTML('afterend','<p class="note">¹ 收益参数下，多报一份的期望收益严格为正的模拟申请人占比。表中其余列为最后 '+a.block+' 次选择的平均发生率。两个角色分别计数。</p>');
+  const p=d.policy;
+  const setup=[['value','多余一份的初始可利用价值',55],['liquid','实际能变现的比例',p.direct_fulfillment?Math.round(env.resale_factor*100):100],['detect','第一轮发现概率',Math.round(env.verify*100)],['check','对未被发现的增量再抽查',p.supplement_check_pct],['independent','新证据的有效发现概率',Math.round(env.independent_detection*100)]];
+  get('sliders').innerHTML=setup.map(([key,label,amount])=>'<label>'+label+'<output id="v'+key+'"></output><input id="s'+key+'" type="range" min="0" max="100" value="'+amount+'"></label>').join('')+'<button id="reset">恢复默认假设</button>';
+  function refresh(){
+    const x={};
+    for(const [key] of setup){x[key]=Number(get('s'+key).value)/100;get('v'+key).value=pct(x[key])}
+    const prob=x.detect+(1-x.detect)*x.check*x.independent;
+    const retained=p.return_periods?0:env.relapse*(env.repeat-env.reapply);
+    const save=p.short_update?env.normal_cost-env.update_cost:0;
+    const gain=(1-prob)*(x.value*x.liquid+retained)-save;
+    const limit=(x.value*x.liquid+retained)>0?Math.max(0,1-save/(x.value*x.liquid+retained)):0;
+    const delays=1000*x.check*env.false_dispute;
+    get('incentive').innerHTML='<div class="'+(gain>0?'notice':'callout')+'"><h3>'+ (gain>0?'多报仍有额外收益':gain<0?'主动减量的期望收益更高':'两种做法收益相同')+'</h3><p>多报相对如实更新的收益差 <b>'+gain.toFixed(4)+'</b></p><p>合计识别率 '+pct(prob)+'，收支相抵需要 '+pct(limit)+'。</p></div><p>如果补查有 '+pct(env.false_dispute)+' 的错误争议率，每千份真实增量可能有 '+delays.toFixed(2)+' 份延迟。基础份不参与这项核查。</p><p class="note">上方曲线用固定假设训练。此处按假定的额外收益计算临界值，参数未经真实人群验证。</p>';
+  }
+  get('sliders').oninput=refresh;
+  get('reset').onclick=()=>{for(const [k,_,x] of setup)get('s'+k).value=x;refresh()};
+  refresh();
+  get('assumptions').innerHTML='<p>多报收益差 =（1 − 识别率）×（多余物资可利用价值 + 保持资助位置的额外价值）− 主动申报省下的办理成本。有效识别率 = 首轮识别率 +（1 − 首轮识别率）× 补查比例 × 补查发现率。</p>'+
+   '<p>下期复发概率 '+pct(env.relapse)+'。直接续助或在保留期内复助，及时办理概率 '+pct(env.repeat)+'，从头申请时为 '+pct(env.reapply)+'。普通填报成本 '+env.normal_cost+'，简化更新成本 '+env.update_cost+'。多余物资原始可利用价值在人群中均匀取 0.10 至 0.55。压力情景的第一轮发现概率为 15%，补查没有增量发现能力。</p>'+
+   '<p>代办人从完成帮助获得主观效用，也承担时间成本。服务点协助将部分事务转给组织，未折算为食品预算。虚增行为可能带来私利，可能被复述确认和核查发现。每个行动先试一次，之后按自身平均经历选择，随机尝试率从 25% 降到 5%。该试验没有证明均衡，未模拟真实机构的人力瓶颈或串通网络。</p>';
+}
+function describe(k){
+  const q=screenData.options[k];
+  return (q.project_buffer?'预缴':'月缴')+' · 预留 '+q.horizon+' 月 / '+q.reserve_pct+'% · 新急 '+q.entry_pct+'% · '+(q.finish_first?'差一份优先':'轮流补齐');
+}
+function candidate(){
+  const k=get('candidate').value, c=screenData, rule=c.options[k];
+  get('terms').textContent=describe(k)+'。新急比例是优先安排首份的可用名额上限，未用完的名额马上释放。只有当前所有已核准家庭都有首份，才可按当月新到账及已释放公款的比例锁定未来首份。';
+  let rows=[];
+  function add(label,r){rows.push([label,...['kept_pairs','fully_met','larger_help','new_on_time','useful','issued'].map(key=>f(r[key]))])}
+  add('筛选 · 原方案',c.fit.current);add('筛选 · '+k,c.fit[k]);add('新捐赠 · 原方案',c.test.current);add('新捐赠 · '+k,c.test[k]);
+  if(v&&v.comparison.gap.metrics[k]){add('新家庭 · 原方案',v.comparison.gap.metrics.current);add('新家庭 · '+k,v.comparison.gap.metrics[k])}
+  get('screen').innerHTML=table(['断捐情景','连续获助','足额家庭月','大缺口有效份数','新急获助','有效总份数','已作承诺'],rows,rows.length-1);
+  const check=(x,r)=>['kept_pairs','larger_help','new_on_time',...(k===personal?['issued']:[])].every(field=>x[field]>=r[field])&&x.useful>=.99*r.useful;
+  const ok=check(c.test[k],c.test.current);
+  const seen=v?.comparison.gap.metrics[k];
+  get('guard').textContent='新捐赠流检验'+(ok?'通过':'未通过')+'。'+(seen?'第二批家庭'+(check(seen,v.comparison.gap.metrics.current)?'通过':'未通过')+'。':'该规则没有第二批家庭的复验。')+'保护条件是示例，不能自动替代社区表决。';
+  get('draftNote').textContent=(rule.project_buffer?'此项以项目捐赠人自愿预缴为前提。重放导出规则时请看“项目自愿预缴”这一行。规则本身不能授权扣款。':'项目捐款按月实缴。')+' 导出的规则只包含程序参数。公开提案不含申请材料。';
+}
+function exportRule(values,name){
+  const proposal=JSON.parse(JSON.stringify(d.rulebook));
+  Object.assign(proposal.continuity,values);
+  const url=URL.createObjectURL(new Blob([JSON.stringify(proposal,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.download='dike-rule-'+name+'.json';link.href=url;link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function vote(){
+  if(o){
+    get('reservations').hidden=false;
+    const sel=get('reserveMode');
+    sel.innerHTML=Object.entries(o.options).map(([k,r])=>option(k,reserveName(r)+(k==='first6'?'（当前）':''))).join('');
+    function updateReserve(){
+      const name=sel.value,trial=o.means[name],base=o.means.first6;
+      get('reserveResult').innerHTML=table(['首份专款规则','连续获助','及时新急户','断捐期获助','足额家庭月','大缺口有效份数','专款剩余'],
+        [...new Set(['first6',name])].map(k=>[reserveName(o.options[k]),...['kept_pairs','new_on_time','crisis_served','fully_met','larger_help','rider_balance'].map(j=>f(o.means[k][j]))]),name==='first6'?0:1);
+      const delta=field=>(trial[field]>base[field]?'+':'')+f(trial[field]-base[field]);
+      get('reserveNote').textContent='相较当前专款方案，平均连续获助变化 '+delta('kept_pairs')+' 次，新急户及时获助变化 '+delta('new_on_time')+' 户。导出只改变专款规则，不能使捐赠到账或通过投票。';
+    }
+    sel.onchange=updateReserve;updateReserve();
+    get('resumeSection').hidden=false;
+    get('pauseInfo').textContent='固定第三批的 '+o.means.first6.after_pause+' 次真实复需和同样 6 份专款。暂停前一个月实际领到、本次主动暂停、在接下来 '+d.policy.return_periods+' 个月内重新获批，才可用一次续助顺位。暂停期间没有发放、扣款或占用名额。恢复顺位仍需与其他家庭竞争。';
+    const pause=get('pauseMode');
+    pause.innerHTML=Object.entries(pauseNames).map(([k,title])=>option(k,title)).join('');
+    pause.value=d.policy.pause_priority;
+    function showPause(){
+      const keys=Object.keys(pauseNames);
+      get('pauseResults').innerHTML=table(['顺位安排','复需当月获助','新急及时','连续获助','足额家庭月','少于公款原分配','少于当前专款'],
+        keys.map(k=>[pauseNames[k],...['after_pause_served','new_on_time','kept_pairs','fully_met','reductions','displaced_vs_first6'].map(j=>o.means['pause_'+k][j].toFixed(3))]),keys.indexOf(pause.value));
+      const trial=o.means['pause_'+pause.value];
+      get('pauseNote').textContent='选中规则下，复需当月获助 '+trial.after_pause_served.toFixed(3)+' 次。有 '+trial.displaced_vs_first6.toFixed(3)+' 个家庭月比当前专款分配少领。这批复需样本有限，仍需更多家庭参与验证。';
+    }
+    showPause();pause.onchange=showPause;
+    get('exportPause').onclick=()=>exportRule({pause_priority:pause.value},'pause-'+pause.value);
+    get('exportReserve').onclick=()=>exportRule(o.options[sel.value],'reserve-'+sel.value);
+  }
+  let c=screenData;
+  get('method').textContent='只比较断捐情景。对第一批家庭，用 '+n+' 组捐赠比较 '+Object.keys(c.options).length+' 个组合，再用另 '+n+' 组检验。先保护连续获助、新急户当月获助、缺口至少三份者的有效份数，总有效份数至少保留 99%。再尽量提高足额次数。保留个人承诺版还要求承诺数量不降低。';
+  const keys=[...new Set([personal,nominee,'current',...Object.keys(c.options)])];
+  get('candidate').innerHTML=keys.map(k=>option(k,(named[k]||k)+'　'+describe(k))).join('');
+  get('candidate').onchange=candidate;candidate();
+  get('draft').onclick=()=>{
+    const k=get('candidate').value,q=c.options[k];
+    exportRule({horizon:q.horizon,reserve_pct:q.reserve_pct,urgent_entry_pct:q.entry_pct,finish_first:q.finish_first},k+(q.project_buffer?'-opt-in-advance':'-monthly'));
+  };
+  get('viewShift').innerHTML=[...new Set([personal,nominee,'P00'])].map(k=>option(k,(named[k]||k)+' · '+describe(k))).join('');
+  function shifts(){
+    const data=d.shifts[get('viewShift').value];
+    const lines=[['新增首份','gained'],['少领首份','lost'],['净份数','net_units']];
+    get('shifts').innerHTML=table(['家庭月',...months.map(t=>t+' 月')],lines.map(([title,field])=>[title,...data.map(x=>f(x[field]))]),-1,'traces');
+  }
+  get('viewShift').onchange=shifts;shifts();
+}
+function switchPage(key){
+  page=key;
+  for(const item of ['summary','trace','game','vote'])get(item).hidden=item!==key;
+  get('weather').hidden=key==='game'||key==='vote'||(key==='trace'&&get('cohort').value==='challenge');
+  mark('tabs','page',key);
+  if(page==='trace')trace();
+}
+for(const b of get('tabs').children)b.onclick=()=>switchPage(b.dataset.page);
+for(const b of get('weather').children)b.onclick=()=>{weather=b.dataset.weather;mark('weather','weather',weather);summary();trace()};
+get('goTrace').onclick=()=>{get('cohort').value='later';modesForHouse();switchPage('trace')};
+get('cohort').onchange=modesForHouse;
+get('home').onchange=trace;get('strategy').onchange=trace;
+mark('weather','weather',weather);summary();audit();modesForHouse();game();vote();switchPage('summary');
+</script></body></html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>有人愿意帮忙以后 · Dike Commons</title>
+<style>
+:root{--ink:#113b36;--quiet:#4e6962;--line:#d6e3dc;--pale:#e6f4ec;--teal:#096851;--rust:#98421d;color:var(--ink);background:#f6f7f3;font:16px/1.65 system-ui,"PingFang SC",sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+nav,main{width:min(1100px,93%);margin:auto}
+header,section{background:#fff;border-bottom:1px solid var(--line)}
+header{margin-bottom:32px}
+nav,.row,.options{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+nav{font-size:14px;padding:14px 0}
+nav b{font:600 24px Georgia,serif}
+a{color:var(--teal);text-underline-offset:4px}
+h1{font-size:clamp(28px,4.1vw,44px);line-height:1.26;letter-spacing:-1px}
+h2{font-size:21px}
+h3{font-size:16px}
+p{margin:8px 0}
+small,.note,footer{color:var(--quiet);font-size:14px}
+.lead{max-width:53em;margin:12px 0 24px}
+section{padding:22px;border:1px solid var(--line);border-radius:14px;margin:16px 0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+article{background:var(--pale);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+article p{margin:0;font-size:14px}
+article b{display:block;font-size:clamp(22px,3vw,30px);font-weight:600;font-variant-numeric:tabular-nums}
+.options{justify-content:flex-start;gap:5px}
+button{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--line);background:white;color:inherit;padding:6px 12px}
+button,summary{cursor:pointer}
+button[aria-pressed="true"]{color:#fff;background:var(--teal);border-color:var(--teal)}
+:focus-visible{outline:3px solid #d18139;outline-offset:2px}
+.scroll{overflow:auto;margin:12px 0}
+table{font-size:14px;white-space:nowrap;border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid #e8eeea}
+th{color:var(--quiet);font-weight:550}
+td:first-child,th:first-child{text-align:left}
+td:first-child,th:first-child{position:sticky;left:0;background:white;white-space:normal;min-width:7em}
+.focus td:first-child{background:var(--pale)}
+.focus{background:var(--pale);font-weight:600}
+.alert{color:var(--rust);background:#fff5e9;border-radius:10px;padding:12px 15px;margin:14px 0 8px;font-size:15px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+summary{font-weight:600}
+footer{margin:20px 0 44px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:700px){header{margin-bottom:20px}.cards{grid-template-columns:1fr;gap:8px}article,section{padding:14px}article b{display:inline-block;margin-right:8px}td,th{padding:8px}nav b{font-size:20px}}
+</style>
+</head>
+<body>
+<header><nav><b>Dike Commons</b><span>虚构实验 · 申请与代办</span>
+<span><a id="accessCsv" href="access.csv" download hidden>通道 CSV　</a><a href="inspections.csv" download>核查 CSV</a>　<a href="report.json" download>完整数据</a></span></nav></header>
+<main>
+<h1>帮邻居求助，要替他担保吗？</h1>
+<p class="lead">邻居说家中已经没水，志愿者如实转述，并注明自己没进屋。即使事后查明对方故意多报，志愿者仍可因忠实转述获得感谢。反过来，代办人私自改数量，也不应让申请人背负记录。</p>
+<div class="cards">
+<article><h3>受助人保留决定权</h3><p>可以先由别人报线索。电话、纸面或上门确认，换人代办仍保留原申请日。代办不授予领取权。</p></article>
+<article><h3>两种身份独立记录</h3><p>分别记录本人确认的陈述和代办人的转述。信用不进入评审和配送，没上网或从未求助的人照常排队。</p></article>
+<article><h3>让纠错有回报</h3><p id="care"></p></article>
+</div>
+<section id="access" hidden>
+<div class="row"><h2>电话打不通，多等一天的代价</h2><small id="matched"></small></div>
+<p id="who"></p>
+<div class="scroll" id="accessTable"></div>
+<p class="note" id="accessNote"></p>
+<p id="reshuffled" class="alert"></p>
+<div id="visits" hidden>
+<h3 id="visitTitle"></h3>
+<div class="scroll" id="visitsTable"></div>
+<p id="visitsNote" class="note"></p>
+</div>
+</section>
+<section>
+<div class="row"><h2>额外核查应该找谁？</h2><div class="options" id="budget" aria-label="每期角色抽查名额"></div></div>
+<div class="options" id="pools" aria-label="两种角色怎样分配抽查名额"><button data-pool="totals">名额按角色分开</button><button data-pool="pooled">共用名额</button></div>
+<p class="note" id="setting"></p>
+<div class="scroll" id="auditTable"></div>
+<p id="trade"></p>
+<p id="risk" class="alert"></p>
+<details><summary>如何比较这五种制度？</summary>
+<p>随机只抽签。连带会将一人的失实认定也用于优先抽查另一人的后续行为。分开只针对责任角色，所有组都保留本人申诉的机会。自动复查组在生效前另查一份独立材料。同源压力测试假设复查记录虽然编号不同，仍复制了前两份材料共有的错误。</p>
+<p>额外抽查只统计在同一抽签顺序下原本不会被抽到、且该角色此前从未故意失实的行动。数字表示次数，同一人可能被抽到多次。查实与残留误判都取申诉后的结果。每次抽查查两份材料，自动复查和申诉各增加一份，表中合计工作量。据此不能假设不同方案成本相同。</p>
+</details>
+</section>
+<section>
+<h2>同样热心，帮助的人不同，会吃亏吗？</h2>
+<p id="probeSetup"></p>
+<div class="scroll" id="probe"></div>
+<p id="probeResult" class="alert"></p>
+<p class="note">每格左边为被帮者全部如实，右边为全部故意多报。两个极端都假设能取得确切证据且申请人不申诉。累计感谢按核实的具体行动计，持续参与认可按每期封顶后统计。实验衡量制度如何对待相同的帮助行为，无法直接测出参与意愿。</p>
+</section>
+<section>
+<div class="row"><h2>哪些善意被看见了？</h2><small id="applied"></small></div>
+<p class="note">以下分母只含抽中核查的相应行为。未得到确认时保持中性，不能据此断言做错。</p>
+<div class="cards" id="thanks"></div>
+<p id="switch"></p>
+<p id="reviewPolicy" class="note"></p>
+<details><summary>生成假设和局限</summary>
+<p>每组每期从 72 名虚构申请人中随机抽 24 人，由 10 名代办人提供服务。12 名申请人以 72% 概率故意多报。他们更常由三名谨慎的代办人协助。一名代办人以 55% 概率篡改，另一名在第七期开始以 75% 概率篡改。其余行为按 70%、15%、15% 分为准确、主动纠错、明示不确定。</p>
+<p>两条证据各有 82% 的概率捕捉故意失实。对善意行为，1% 的共同错误会影响两条证据，否则每条有 2% 的概率误报、78% 的概率确认善意、20% 的概率无法判断。误判后有 80% 的概率申诉，确有失实则为 30%。独立复查和申诉各有 90% 的概率确认真实失实，误认率设为 1%。参数均为压力测试假设。</p>
+<p>行为和可获取的证据在抽签前已生成。没有模拟真实身份验证、被迫签字、串通、志愿者退出或激励改变后的行为反馈。感谢是私下的认可，不能兑换现金、投票权或受助顺位。结果无法证明现实中的诚信、参与率或公平性。</p>
+</details>
+</section>
+<footer id="method"></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),d=JSON.parse(el('data').textContent),p=d.policy;
+const number=x=>x.toLocaleString('zh-CN'), fraction=(n,m)=>number(n)+' / '+number(m);
+function table(heads,rows,focus){
+  return '<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map((r,i)=>'<tr class="'+(i===focus?'focus':'')+'">'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+el('care').textContent='经独立确认的准确转述、主动纠错、说明不确定，都获得同等感谢。每期最多积一次，在最近 '+p.recognition_window+' 期有 '+p.recognition_periods+' 期即可获得持续参与认可。';
+if(d.access){
+  const a=d.access;
+  el('access').hidden=el('accessCsv').hidden=false;
+  el('matched').textContent=a.packets+' 次材料比对一致';
+  el('who').textContent='在已完成的 '+a.households+' 户盲评里，随机设 '+a.offline+' 户没有网络，其中 '+a.offline_need+' 户确有缺口。假设有 '+a.late+' 户无法当天确认，里面有 '+a.late_urgent+' 户当晚就需要帮助。';
+  el('accessTable').innerHTML=table(['受理方式','线下获助 / '+a.offline_need+' 户','总获助户数','紧急当晚覆盖 / '+a.urgent+' 户','有效送达','多发'],
+    Object.entries({online:'只收线上申请',delayed:'可代办，部分次日确认',same_day:'可代办，当天确认'}).map(([k,label])=>[label,...['offline_reached','reached','urgent_on_time','useful','excess'].map(x=>a.means[k][x].toFixed(2))]),2);
+  el('accessNote').textContent='在 '+a.trials+' 组相同捐赠和报价下取均值。本人线上、电话、纸面代办及换人上门确认后，送审内容逐项相同，复用锁定决定。分配采用紧急首份优先。延迟只推迟开始配送与回访时间，原申请日不变。线下服务成本未计入。';
+  const m=a.means;
+  el('reshuffled').textContent='上表固定了哪些家庭无网。若每组重新抽签，三种方式平均当晚覆盖的紧急户数依次为 '+[m.web_only,m.next_day,m.immediate].map(x=>x.urgent_on_time.toFixed(2)).join('、')+'。可当天确认时，无网且有缺口的平均 '+m.immediate.offline_need.toFixed(2)+' 户中有 '+m.immediate.offline_reached.toFixed(2)+' 户最终得到帮助。';
+  if(a.slots){
+    el('visits').hidden=false;
+    el('visitTitle').textContent='若只能为 '+a.slots+' 户安排当天上门，谁先确认？';
+    el('visitsTable').innerHTML=table(['上门次序','上门遇真实紧急户','上门遇零缺口户','全体紧急当晚获助','有效送达'],
+      [[m.lottery,'同日抽签'],[m.reported,'自报今晚急需者优先']].map(([row,label])=>[label,...['urgent_visits','zero_visits','urgent_on_time','useful'].map(k=>row[k].toFixed(2))]),1);
+    el('visitsNote').textContent='另做 '+a.trials+' 组配对，每组随机安排 '+a.slots+' 对同日求助、电话未通的家庭，每对一户当天上门，另一户次日确认。其他家庭均能当天确认。优先参考自报时间后，紧急当晚获助户数有 '+a.better+' 组增加、'+a.ties+' 组持平、'+a.worse+' 组减少。代办人无法通过一条线索直接领取物资。';
+  }
+}
+const current=p.auto_review?'automatic':'separate';
+const labels={random:'随机抽查',joint:'连带记责',separate:'分开记责',automatic:'分开＋自动复查',correlated:'自动复查遇同源错误'};
+const caps=Object.keys(d.totals);
+let pool='totals',selected=caps.includes('12')?'12':caps[0];
+el('budget').innerHTML=caps.map(x=>'<button data-cap="'+x+'">每期 '+x+' 次</button>').join('');
+function update(cap){
+  selected=cap;
+  for(const b of el('budget').children)b.setAttribute('aria-pressed',String(b.dataset.cap===cap));
+  for(const b of el('pools').children)b.setAttribute('aria-pressed',String(b.dataset.pool===pool));
+  const group=d[pool][cap],joint=group.joint,s=group.separate,a=group.automatic,x=group[current];
+  el('setting').textContent=d.trials+' 组 × '+d.periods+' 期，每期 '+d.per_period+' 份代办申请，共 '+number(x.faults)+' 次预设故意失实。每套制度均抽查 '+number(x.checks)+' 次，每次只查一个角色。'+(pool==='totals'?'申请人占 '+p.applicant_share+'% 的名额，代办人占其余名额。零头跨期轮换。':'双方共用名额，一方被加查会挤占另一方的机会。');
+  el('auditTable').innerHTML=table(['制度','查实','遗漏','代办人额外被查¹','申请人额外被查¹','残留误判','核对材料总份数'],
+    Object.entries(labels).map(([k,label])=>[label,...['detected','missed','helper_extra','applicant_extra','false_remaining','source_checks'].map(f=>number(group[k][f]))]),Object.keys(labels).indexOf(current));
+  el('trade').textContent='¹ 只计此前在该角色上从未故意失实、原本也没有抽中的人次。从连带改为分开，代办人额外被查次数从 '+number(joint.helper_extra)+' 变为 '+number(s.helper_extra)+'。再加自动复查，残留误判从 '+number(s.false_remaining)+' 变为 '+number(a.false_remaining)+'，查实次数从 '+number(s.detected)+' 变为 '+number(a.detected)+'。';
+  el('risk').textContent='如果新材料抄自同一份错误记录，仍会留下 '+number(group.correlated.false_remaining)+' 次误判。不同编号不能证明来源独立。';
+  el('applied').textContent=(pool==='totals'?'名额分开':'共用名额')+' · '+labels[current];
+  const probes=d.probes[cap],h=probes.shared,r=probes.separate;
+  const display=(row,key)=>number(row['accurate_'+key])+' → '+number(row['inflated_'+key]);
+  el('probeSetup').textContent='在每组固定一位志愿者，累计 '+number(d.served)+' 次服务。只改变他帮助的申请人的行为和对应凭据。志愿者做的事、其他人和抽签顺序全部保持相同。每期抽查 '+cap+' 次。';
+  el('probe').innerHTML=table(['制度','这位代办人受查次数','获感谢次数','期末获认可组数'],
+    [[probes.joint,'连带记责，共用名额'],[h,'分开记责，共用名额'],[r,'分开记责，分开名额']].map(([row,label])=>[label,...['checks','thanks','recognized'].map(key=>display(row,key))]),2);
+  el('probeResult').textContent='分开记责后，共用名额时有 '+h.changed_thanks+' 组的感谢次数发生变化。按角色分配名额后有 '+r.changed_thanks+' 组发生变化。回到常规混合样本，'+labels[current]+'时查实的失实行为从 '+number(d.pooled[cap][current].detected)+' 次变为 '+number(d.totals[cap][current].detected)+' 次。';
+  el('thanks').innerHTML=[['如实帮多报者转述','relay_thanked','honest_relay'],['主动纠正错误','corrections_thanked','corrections'],['说清哪些事不确定','uncertainty_thanked','uncertainty']].map(([label,k,n])=>'<article><h3>'+label+'</h3><b>'+fraction(x[k],x[n])+'</b><small>获得感谢 / 抽中核查</small></article>').join('');
+  el('switch').textContent='在 '+x.recognized_late+' 组里，有位代办人在前六期已获得持续参与认可，随后开始篡改。其后 '+number(x.late_recognized_faults)+' 次篡改中查实了 '+number(x.late_recognized_caught)+' 次。好评不免检，也不能保证以后不会出问题。';
+  el('reviewPolicy').textContent='现行模拟为每期至少 '+p.random_share+'% 的名额保留随机抽查。确认责任后仅在接下来 '+p.followup_periods+' 期优先抽查相关角色。申诉期间暂停，撤销后停止，届满不延长。';
+}
+for(const b of el('budget').children)b.onclick=()=>update(b.dataset.cap);
+for(const b of el('pools').children)b.onclick=()=>{pool=b.dataset.pool;update(selected)};
+update(selected);
+el('method').textContent='信用实验使用独立的合成群体，起始种子 '+d.seed+'。'+(d.access?'通道对照沿用盲评摘要 '+d.access.commitment:'');
+</script>
+</body>
+</html>

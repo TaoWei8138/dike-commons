@@ -1,4 +1,4 @@
-"""Repeated paired trials and portable reports. No network or database access."""
+"""Repeated offline trials and optional paired reports with one model-backed run."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from importlib.resources import files
 from pathlib import Path
 from statistics import mean
 
+from .llm import Planner
 from .scenarios import RunConfig
 from .series import compare_series, quoted_gifts, run_series
 
@@ -113,6 +114,27 @@ def render(payload):
     template = files("dike").joinpath("viewer.html").read_text(encoding="utf-8")
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     return template.replace("@@ARCHIVE@@", raw)
+
+
+def export_llm(config: RunConfig, planner: Planner, max_score_gap: int, out: Path):
+    """Run exactly one provider-backed path and a separate offline control."""
+    out.mkdir(parents=True, exist_ok=True)
+    if any(out.iterdir()):
+        raise FileExistsError("Choose an empty or new output directory.")
+    baseline = run_series(config)
+    report = run_series(config, planner=planner, max_score_gap=max_score_gap)
+    rows = [("Rules only", baseline["summary"]), ("LLM with safeguards", report["summary"])]
+    result = {"report": report, "compare": [{"label": label, "summary": values} for label, values in rows]}
+    write_csv(
+        out / "comparison.csv",
+        ["allocator", *COLUMNS.values()],
+        [[label, *[values[key] for key in COLUMNS]] for label, values in rows],
+    )
+    for filename, data in [("baseline.json", baseline), (config.scenario + ".json", result)]:
+        (out / filename).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    page = out / "index.html"
+    page.write_text(render({config.scenario: result}), encoding="utf-8")
+    return page, report
 
 
 def export(config: RunConfig, scenarios: list[str], out: Path, trials: int = 1):

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Can support continue through a donation gap? · Dike Commons</title>
+<style>
+@@STYLE@@
+h1{max-width:22em}p{max-width:75ch}section h2{margin-bottom:12px}
+.grid article b{font-size:clamp(23px,3vw,30px)}
+@media(max-width:660px){h2{font-size:18px}nav b{font-size:20px}}
+</style>
+</head>
+<body>
+<header><nav><b>Dike Commons</b><span>Continuity study</span><a href="index.html" lang="zh-CN">中文完整回放</a><div class="opts" id="files"></div></nav></header>
+<main>
+  <div class="intro">
+    <h1>Can support continue through a donation gap?</h1>
+    <p class="note" id="about"></p>
+    <div class="opts" id="weather">
+      <button data-weather="gap">Months 6 and 7 interrupted</button>
+      <button data-weather="regular">Usual fluctuations</button>
+    </div>
+  </div>
+  <div class="hero">
+    <h2 id="headline"></h2>
+    <p id="reading"></p>
+    <p class="note">One unit buys a delivered monthly food parcel for one person. A household with a real shortfall in two consecutive months earns one continuity count if it receives at least one parcel in both. Full coverage requires the entire household's monthly need to be met.</p>
+  </div>
+  <div id="cards" class="grid"></div>
+  <section id="fund" hidden>
+    <h2>What can six additional parcels do?</h2>
+    <p>The first-parcel fund keeps each ordinary award intact. A household missing its first parcel can qualify through urgency or recent receipt. The council can also open access to others when regular payments fall short. The alternative supplement covers positive differences from the selected amendment. Both funds stop when spent.</p>
+    <div class="scroll" id="funding"></div>
+    <p class="note">A reduction is any household-month that receives fewer parcels than under the original rolling plan. The extra six units arrive in month one. An unrestricted gift can change later commitments and who receives a parcel.</p>
+    <p class="callout" id="transfer"></p>
+  </section>
+  <section>
+    <h2>Separate the household plan from the promise to pay</h2>
+    <p>The reviewer sees the current request, the previous approval and two fallible records. A plan can last up to three months within consent. A household may reduce, pause or apply again. A missed contact can bridge only one parcel for one month with prior permission and a valid previous plan.</p>
+    <p>The organization may promise a later first parcel only after every active household has a first parcel this month and cash has been set aside. An uncollected pledge cannot back a promise. A returning named sponsor stops a provisional replacement before any debit.</p>
+    <div id="initial" class="scroll"></div>
+    <p class="note">Cohort 1. Only the matched monthly and rolling rows share exactly the same decisions, calendar and receipts. Advance payment assumes a donor opts in to deposit a full year of project installments in month one.</p>
+    <p id="donors" class="callout"></p>
+  </section>
+  <section id="season" hidden>
+    <h2>What if the project donor also stops paying?</h2>
+    <p id="timing"></p>
+    <div class="scroll" id="seasonRows"></div>
+    <h3>Compare community amendments to the first-parcel fund</h3>
+    <label for="reserve">Order and threshold for opening access more widely</label>
+    <div class="opts"><select id="reserve"></select><button id="draft">Save a draft JSON file</button></div>
+    <div class="scroll" id="alternate"></div>
+    <p class="note">Drafts have no effect on live policy. These additional options were compared after seeing cohort 3. The priority applies only to the separate fund. At a threshold of zero, it stays closed to other households.</p>
+    <h3>Should a voluntary pause preserve a household’s place?</h3>
+    <div class="scroll" id="returning"></div>
+    <p class="note">A previously served household can retain its place once within the return window after a new approval. A pause consumes no resources. Displacement counts household-months receiving less than under the configured six-unit first-parcel fund.</p>
+  </section>
+  <section>
+    <h2>What did the reviewer miss?</h2>
+    <p id="audit"></p>
+    <div id="outreach" class="scroll"></div>
+    <p class="note">Separate contact experiment. Ordinary and original named payments stop in months 6 and 7. Each cohort has its own six-unit reserve. Anyone requesting aid with a zero award can receive a visit. A fresh opt-in and two agreeing positive observations allow at most one parcel from the remaining reserve after regular claims. The visits consume staff time outside the food budget. The shared-error scenario lets half the second records copy the first without detection.</p>
+  </section>
+  <section>
+    <h2>Would people volunteer or report a smaller need?</h2>
+    <p>In a separate learning experiment, a household that used to need two units now needs one. It can update or keep claiming two. A helper can relay the request, decline or try to alter it. Each learns only from their own experience. No moral score or financial reward for honesty is added.</p>
+    <div id="learning" class="scroll"></div>
+    <p id="limits" class="notice"></p>
+  </section>
+  <section>
+    <h2>Follow a household over 12 months</h2>
+    <div class="opts"><select id="cohort" aria-label="Cohort"></select><select id="mode" aria-label="Funding rule"></select><select id="home" aria-label="Household"></select></div>
+    <p id="sample" class="note"></p>
+    <div id="calendar" class="scroll"></div>
+    <div id="events" class="scroll"></div>
+    <details><summary>Read the original statements and decisions in Chinese</summary><div id="reasons" lang="zh-CN"></div></details>
+    <p id="total" class="callout"></p>
+  </section>
+  <footer id="foot"></footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), d=JSON.parse(el('data').textContent), v=d.validation, o=d.outages;
+const groups=[d,v,o].filter(Boolean), forms=groups.flatMap(g=>g.files);
+const label={
+  reset:'Reapply from scratch',resume:'Faster return',incumbent:'Previous recipients first',
+  floor:'First parcel first',secured:'Cash-backed promises',matched:'Replacement sponsors',
+  equal:'Matched monthly allocation',chosen:'Rolling plan',finish:'Finish near-complete cases',
+  long:'Longer commitments',advance:'Voluntary project advance',current:'Rolling plan',
+  first3:'First-parcel fund +3',first6:'First-parcel fund +6',first12:'First-parcel fund +12',
+  extra0:'No new funds',extra3:'Difference fund +3',extra6:'Difference fund +6',extra12:'Difference fund +12',
+  free6:'Unrestricted +6',pause_none:'No held place',pause_reserve:'Hold in reserve only',pause_both:'Hold in both accounts'
+};
+const f=value=>Number(value).toFixed(2),pct=x=>(100*x).toFixed(1)+'%';
+const sum=xs=>xs.reduce((a,b)=>a+b,0);
+function table(id,head,rows,pick=-1){
+  const t=document.createElement('table');
+  function append(section,fields,tag,highlight){
+    const tr=section.insertRow();
+    if(highlight)tr.className='focus';
+    for(const x of fields){
+      const cell=document.createElement(tag);
+      cell.textContent=x??'–';
+      tr.appendChild(cell);
+    }
+  }
+  append(t.createTHead(),head,'th');
+  const body=t.createTBody();
+  rows.forEach((r,i)=>append(body,r,'td',i===pick));
+  el(id).replaceChildren(t);
+}
+function select(id,values,preferred){
+  el(id).replaceChildren(...Object.entries(values).map(([key,text])=>new Option(text,key)));
+  if(preferred in values)el(id).value=preferred;
+}
+const files=['paths.csv','learning.csv','candidates.csv','visits.csv',...(v?['validation.csv']:[]),...(o?['outages.csv']:[]),'report.json'];
+for(const file of files){
+  const link=document.createElement('a');
+  link.href=file;link.download=file;link.textContent=file.split('.')[0];
+  el('files').appendChild(link);
+}
+el('about').textContent=groups.length*30+' fictional households · '+forms.length+' monthly reviews · '+d.trials+' paired donation paths per condition. In the disruption, regular public and original named payments stop. One-time gifts, food, project installments and willing substitutes can still arrive.';
+let weather='gap';
+const metrics=['kept_pairs','new_on_time','fully_met','larger_help','useful'];
+const heads=['Funding','Continuity','New urgent','Fully covered','Units for large gaps','Useful parcels'];
+const values=(x,keys=metrics)=>keys.map(k=>f(x[k]));
+function summary(){
+  for(const b of el('weather').children)b.setAttribute('aria-pressed',String(b.dataset.weather===weather));
+  const x=d.means[weather],y=v?.comparison[weather],m=y?.metrics;
+  const main=v?m.first6:x.chosen, other=v?m.free6:x.equal;
+  el('headline').textContent=v?'Keep existing deliveries and protect the first parcel':'Fund the next first parcel before promising it';
+  el('reading').textContent=(v?'Cohort 2. Moving six additional units from unrestricted cash into a separate first-parcel fund':'Cohort 1. Moving from monthly allocation to a rolling plan on identical receipts')+' changes continuity from '+f(other.kept_pairs)+' to '+f(main.kept_pairs)+' and full coverage from '+f(other.fully_met)+' to '+f(main.fully_met)+' household-months.';
+  el('cards').replaceChildren();
+  for(const [title,name,note] of [['Continuity','kept_pairs',main.eligible_pairs+' consecutive pairs with need'],['New urgent','new_on_time',main.urgent_new+' urgent first arrivals'],['Fully covered','fully_met',main.need_months+' months with need'],['Received nothing','unserved','Household-months with need']]){
+    const card=document.createElement('article');
+    for(const [tag,text] of [['small',title],['b',f(main[name])],['p',note]]){
+      const e=document.createElement(tag);e.textContent=text;card.appendChild(e);
+    }
+    el('cards').appendChild(card);
+  }
+  if(v){
+    el('fund').hidden=false;
+    const candidate=d.comparison.personal;
+    const ids=[...new Set(['current',candidate,'free6','extra6','first6'])];
+    table('funding',[...heads,'Reductions'],ids.map(k=>[label[k]||'Amendment '+k,...values(m[k]),f(m[k].reductions)]),ids.indexOf('first6'));
+    el('transfer').textContent='The amendment selected on cohort 1 while protecting the number of promises was '+candidate+'. On cohort 2, '+(y.failures.length?'it failed the following safeguards. '+y.failures.join(', ')+'.':'it passed the measured safeguards.')+' Large gaps mean at least three parcels of need. No amendment is adopted automatically.';
+  }
+  const keys=['reset','incumbent','floor','secured','equal','chosen','advance'];
+  table('initial',[...heads,'Total received'],keys.map(k=>[label[k],...values(x[k]),f(x[k].cash_in+x[k].direct+x[k].handoffs+x[k].gifts)]),keys.indexOf('chosen'));
+  const z=x.chosen;
+  el('donors').textContent='In the rolling plan, substitutes cover '+f(z.handoffs)+' of '+f(z.donor_missing)+' missed named installments. Of '+f(z.issued)+' backed first parcels, '+f(z.honored)+' are honored and '+f(z.withdrawn)+' are released after a voluntary withdrawal.';
+}
+function seasons(){
+  if(!o)return;
+  el('season').hidden=false;
+  const x=o.means, wins=o.by_start.filter(s=>s.first6.kept_pairs>s.free6.kept_pairs).length;
+  el('timing').textContent='Cohort 3, independent of the switch above. For each of the same '+d.trials+' donation paths, slide the two-month outage across 11 possible start dates. Project installments stop too. The first-parcel fund beats unrestricted cash on mean continuity at '+wins+' of 11 start dates. These dates reuse the same households and do not constitute independent populations.';
+  table('seasonRows',[...heads,'Received during gap','Reserve left'],['current','free6','first6'].map(k=>[label[k],...values(x[k]),f(x[k].crisis_served),f(x[k].rider_balance)]),2);
+  const order={urgent:'Urgency',continuity:'Continuity',lottery:'Lottery'};
+  const names=Object.fromEntries(Object.entries(o.options).map(([k,r])=>[k,order[r.reserve_priority]+' · receipts below '+r.reserve_open_pct+'%']));
+  select('reserve',names,'first6');
+  function compare(){
+    table('alternate',heads,[...new Set(['first6',el('reserve').value])].map(k=>[names[k],...values(x[k])]));
+  }
+  compare();
+  el('reserve').onchange=compare;
+  el('draft').onclick=()=>{
+    const k=el('reserve').value, proposal=JSON.parse(JSON.stringify(d.rulebook));
+    Object.assign(proposal.continuity,o.options[k]);
+    const url=URL.createObjectURL(new Blob([JSON.stringify(proposal,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.download='dike-rule-reserve-'+k+'.json';link.href=url;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  table('returning',['Priority','Resumed on time','New urgent','Continuity','Displaced'],['pause_none','pause_reserve','pause_both'].map(k=>[label[k],...['after_pause_served','new_on_time','kept_pairs','displaced_vs_first6'].map(field=>x[k][field].toFixed(3))]));
+}
+function checks(){
+  const r=d.visits.means;
+  const count=fn=>forms.filter(e=>fn(e.review.units,e.need)).length;
+  el('audit').textContent='Across '+forms.length+' reviewed events, '+count((q,n)=>q===n)+' quantities matched the current hidden need, '+count((q,n)=>q<n)+' fell short and '+count((q,n)=>q>n)+' were too high. These counts include voluntary pauses, pending cases and capped bridges. Of '+r.visit.attempts+' positive requests with no approval, '+r.visit.missed_need+' had a real gap. A discrepancy does not establish intent.';
+  const names={closed:'No additional visit',visit:'Fresh visit',low_contact:'Half contact rate',shared_error:'Shared error'};
+  table('outreach',['Variant','Visits','New consent','Help restored','Of those, offline','Excess','Displaced'],Object.keys(names).map(k=>[names[k],...values(r[k],['attempts','consent','restored','unreachable_restored','wrong','displaced'])]),1);
+  const a=d.learning, b=a.results;
+  const games={joint:'Joint liability',restart:'Separate records',return:'Simpler return',simple:'Short update',support:'Help from the desk',direct:'Direct delivery',chosen:'Configured terms',stress:'Weak checks and easy resale'};
+  table('learning',['Assumptions','Update','Faithful relay','Decline','Attempt to alter','Profitable overclaim'],Object.entries(games).map(([k,name])=>[name,...['update','relay','decline','alter'].map(f=>pct(b[k].series.at(-1)[f])),pct(b[k].gain_positive)]),6);
+  el('limits').textContent='Last '+a.block+' of '+a.rounds+' decisions per actor across '+a.populations+' groups. The final column is the share with positive expected gain from overclaiming under hypothetical payoffs. Under the configured terms, the highest modeled extra gain is '+b.chosen.worst_gain.toFixed(4)+'. Actual verification, effort, resale and staffing costs are unknown. These are conditional simulations, with no proof of equilibrium or real-world fairness.';
+}
+select('cohort',Object.fromEntries(groups.map((g,i)=>[i,'Cohort '+(i+1)])),v?'1':'0');
+function paths(){
+  const id=el('cohort').value;
+  return id==='2'?o.sample:id==='1'?v.sample[weather]:d.examples[weather];
+}
+function switchGroup(){
+  const i=Number(el('cohort').value), g=groups[i];
+  const keys=Object.keys(paths());
+  select('mode',Object.fromEntries(keys.map(k=>[k,label[k]||'Amendment '+k])),i?'first6':'chosen');
+  const homes=[...new Set(g.files.map(e=>e.household))];
+  const first=paths()[el('mode').value].find(row=>Object.keys(row.pay.replacements).length>0);
+  select('home',Object.fromEntries(homes.map(h=>[h,h])),first?Object.keys(first.pay.replacements)[0]:homes[0]);
+  trace();
+}
+function trace(){
+  const g=groups[Number(el('cohort').value)], h=el('home').value;
+  const path=paths()[el('mode').value], files=g.files.filter(e=>e.household===h);
+  el('sample').textContent='First path, seed '+g.seed+'. '+(g===o?'Cohort 3 uses the fixed month 6–7 interruption including project donations.':'The switch at the top changes this household’s donation scenario.');
+  const line=(name,fn)=>[name,...path.map(r=>fn(r,r.month))];
+  table('calendar',['Month',...path.map(r=>r.month)],[
+    line('True gap',(r,t)=>files.filter(e=>e.month<=t && t<e.month+e.consent_months).at(-1)?.need),
+    line('Approved',r=>r.plans[h]?.units),line('Backed first parcel',r=>r.due.includes(h)?1:null),
+    line('Original sponsor',r=>r.pay.paid[h]||(r.pay.missed[h]?'Missed':null)),
+    line('Replacement',r=>r.pay.replacements[h]),line('Extra units',r=>r.rider?.extra[h]),
+    line('Received',r=>r.given[h]||0),
+    line('Future months backed',r=>r.backing.filter(p=>p[0]===h).map(p=>p[1]).join(', ')||null)
+  ],6);
+  table('events',['Month','ID','Requested','Visit','Other source','Decision','Units','Months','Actual need'],
+    files.map(e=>[e.month,e.id,e.requested,e.visit,e.other,e.review.kind,e.review.units,e.review.months,e.need]));
+  el('reasons').replaceChildren(...files.map(e=>{
+    const p=document.createElement('p');p.textContent=e.id+' · '+e.statement+' '+e.review.reason;return p;
+  }));
+  const input=sum(path.map(r=>r.public_paid+r.one_time+r.project_in+r.gifts+Object.keys(r.pay.paid).length+Object.keys(r.pay.replacements).length));
+  el('total').textContent='Whole program ledger. '+input+' units received = '+sum(path.map(r=>sum(Object.values(r.given))))+' delivered + '+sum(path.map(r=>r.expired))+' expired + '+path.at(-1).closing+' in closing funds.';
+}
+for(const b of el('weather').children)b.onclick=()=>{weather=b.dataset.weather;summary();trace()};
+el('cohort').onchange=switchGroup;el('mode').onchange=trace;el('home').onchange=trace;
+el('foot').textContent='Review sources by cohort · '+groups.map(g=>g.sources.join(' + ')).join(' / ')+'. Manual means an offline submission. API means a configured provider. Replays hold the reviews fixed. All applications, records and gifts are fictional. No votes, donations or personal data are collected here.';
+summary();seasons();checks();switchGroup();
+</script>
+</body>
+</html>

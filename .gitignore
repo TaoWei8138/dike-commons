@@ -1,4 +1,7 @@
 # Local state
+llm.local.toml
+llm.local.toml.*
+!llm.example.toml
 .DS_Store
 .env
 .env.*
@@ -6,6 +9,7 @@
 *.db-*
 *.sqlite*
 *.key
+*.manager-access.txt
 *.secret
 *.pem
 config.yaml
@@ -31,6 +35,17 @@ runs/
 !/docs/zh/*.html
 !/docs/zh/*.csv
 !/dike/viewer.html
+!/dike/review.html
+!/dike/agency.html
+!/dike/support.html
+!/dike/support-en.html
+!/dike/portal/
+!/dike/portal/templates/
+!/dike/portal/templates/*.html
+!/dike/portal/static/
+!/dike/portal/static/*.css
+!/dike/portal/static/*.js
+!/dike/portal/static/*.svg
 !/tests/
 !/tests/*.py
 !/examples/

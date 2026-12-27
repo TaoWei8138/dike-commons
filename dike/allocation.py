@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, defaultdict
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Mapping, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy.optimize import linear_sum_assignment
@@ -145,7 +145,19 @@ def priority_order(
     return sorted(lottery, key=scores.get, reverse=True)
 
 
-def feasible_edges(needs: dict[str, Need], stock: dict[str, Kit], limit_m: int) -> dict[str, dict[str, int]]:
+class Destination(Protocol):
+    """Routing only needs the delivery point and accepted categories."""
+
+    @property
+    def site(self) -> Point: ...
+
+    @property
+    def acceptable(self) -> tuple[Category, ...]: ...
+
+
+def feasible_edges(
+    needs: Mapping[str, Destination], stock: dict[str, Kit], limit_m: int
+) -> dict[str, dict[str, int]]:
     return {
         h: {
             i: d

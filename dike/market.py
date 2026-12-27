@@ -29,11 +29,15 @@ def select(
     rules: Rules,
     audit_floor: int,
     cash: int,
+    *,
+    protected: int = 0,
 ) -> PurchasePlan:
-    """Maximize dispatch count, preserve priority lexicographically, then minimize cost. Dummy columns fix the count and cannot replace a locked household."""
+    """Maximize volume subject to serving a feasible protected prefix, then priority and cost."""
     labels = sorted({kit for options in costs.values() for kit in options})
     prices = np.array([[costs[h].get(k, np.inf) for k in labels] for h in order], dtype=float)
     maximum = len(winners(order, costs))
+    if not 0 <= protected <= maximum:
+        raise ValueError("Invalid protected prefix")
     if not maximum:
         return PurchasePlan((), (), None, 0, None)
 
@@ -56,12 +60,14 @@ def select(
 
     indices = list(range(len(order)))
     deficit = {}
-    for n in range(maximum, 0, -1):
+    for n in range(maximum, max(protected, 1) - 1, -1):
         terms = minimum_contract(rules, n, audit_floor=audit_floor)
         if terms is None:
             continue
-        floor = cheapest(indices, n, 0)
+        floor = cheapest(indices, n, protected)
         if floor is None:
+            if protected:
+                raise ValueError("Protected households cannot be matched")
             raise ArithmeticError("Matching and purchase constraints disagree")
         if floor[0] + terms.reserve > cash:
             deficit[n] = floor[0] + terms.reserve - cash
@@ -78,6 +84,8 @@ def select(
                         tuple(order[j] for j in chosen), trial[1], terms, maximum, deficit.get(n + 1)
                     )
         raise ArithmeticError("Unable to complete a feasible batch")
+    if protected:
+        raise ValueError("Protected households cannot be funded")
     return PurchasePlan((), (), None, maximum, deficit.get(1))
 
 
